@@ -231,7 +231,7 @@ char *StenoEngine::ConvertText(StenoSegmentList &segments,
   keyCodeBuffer.Reset();
   if (startingOffset < segments.GetCount()) {
     ConvertText(keyCodeBuffer, segments, startingOffset, startingStrokeId,
-                false);
+                false, false);
   }
   return keyCodeBuffer.ToString();
 }

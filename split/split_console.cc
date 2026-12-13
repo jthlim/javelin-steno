@@ -17,7 +17,6 @@ SplitConsole::CreateEntry(const void *data, size_t length) {
   QueueEntry<SplitConsoleEntryData> *entry =
       new (length) QueueEntry<SplitConsoleEntryData>;
   entry->data.length = length;
-  entry->next = nullptr;
   memcpy(entry->data.data, data, length);
   return entry;
 }

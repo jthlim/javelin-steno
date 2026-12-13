@@ -91,6 +91,7 @@ void TimerManager::StartTimer(int32_t timerId, uint32_t interval,
   size_t index = GetTimerIndex(timerId);
   if (index == INVALID_TIMER_INDEX) {
     if (timerCount >= MAXIMUM_TIMER_COUNT) {
+      handler->OnTimerRemovedFromManager();
       return;
     }
     index = timerCount++;
@@ -173,7 +174,7 @@ bool TimerManager::HasOnlyRepeatingTimers() const {
 }
 
 // Stein's algorithm.
-static int GCD(int a, int b) {
+static int GCD(uint32_t a, uint32_t b) {
   if (a == 0) {
     return b;
   }

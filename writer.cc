@@ -71,6 +71,10 @@ static char *WriteReversedHex(char *p, T v, const char *alphabet) {
 }
 
 [[gnu::noinline]] void IWriter::Dump(const void *data, size_t length) {
+  if (length == 0) {
+    return;
+  }
+
   const uint8_t *p = (const uint8_t *)data;
 
   // clang-format off
@@ -100,6 +104,17 @@ static char *WriteReversedHex(char *p, T v, const char *alphabet) {
   }
 
   Write(line, 80);
+}
+
+void IWriter::WriteUtf8(uint32_t c) {
+  if (c < 128) {
+    WriteByte(c);
+  } else {
+    char data[4];
+    Utf8Pointer output(data);
+    output.SetAndAdvance(c);
+    Write(data, output.GetRawPointer() - data);
+  }
 }
 
 void IWriter::WriteString(const char *s) { Write(s, Str::Length(s)); }
@@ -251,7 +266,7 @@ bool IWriter::IsYamlSafe(const char *p) {
 
   case '~':
   case '?':
-    if (p[1] <= ' ') {
+    if (uint8_t(p[1]) <= ' ') {
       return false;
     }
     break;
@@ -275,7 +290,7 @@ bool IWriter::IsYamlSafe(const char *p) {
     break;
 
   case '-':
-    if (p[1] <= ' ') {
+    if (uint8_t(p[1]) <= ' ') {
       return false;
     }
     [[fallthrough]];
@@ -301,7 +316,7 @@ bool IWriter::IsYamlSafe(const char *p) {
       }
 
     case ':':
-      if (*p <= ' ') {
+      if (uint8_t(*p) <= ' ') {
         return false;
       }
       break;
@@ -327,7 +342,7 @@ bool IWriter::IsYamlSafeData(const uint8_t *p, size_t length) {
     return false;
   }
 
-  if (length % 3 == 0) {
+  if (length % 3 != 0) {
     return true;
   }
 
@@ -449,6 +464,8 @@ void IWriter::Vprintf(const char *p, va_list args) {
       if (*p == 'l') {
         flags |= FLAG_LENGTH_64_BIT;
         ++p;
+      } else if constexpr (sizeof(long) == 8) {
+        flags |= FLAG_LENGTH_64_BIT;
       }
     } else if (*p == 'h') {
       ++p;
@@ -467,18 +484,20 @@ void IWriter::Vprintf(const char *p, va_list args) {
       char *t = start;
       if (flags & FLAG_LENGTH_64_BIT) {
         int64_t v = va_arg(args, int64_t);
+        uint64_t uv = uint64_t(v);
         if (v < 0) {
           *t++ = '-';
-          v = -v;
+          uv = -uv;
         }
-        end = WriteReversed<uint64_t>(t, v);
+        end = WriteReversed<uint64_t>(t, uv);
       } else {
         int32_t v = va_arg(args, int32_t);
+        uint32_t uv = uint32_t(v);
         if (v < 0) {
           *t++ = '-';
-          v = -v;
+          uv = -uv;
         }
-        end = WriteReversed<uint32_t>(t, v);
+        end = WriteReversed<uint32_t>(t, uv);
       }
       Reverse(t, end);
       break;
@@ -544,9 +563,12 @@ void IWriter::Vprintf(const char *p, va_list args) {
       start = va_arg(args, char *) + printfPointerOffset;
 #if CHECK_POINTER_SIGN
       if (intptr_t(start) < 0) {
-        start = (char *)"ERR Invalid pointer";
+        start = (char *)"(invalid)";
       }
 #endif
+      if (intptr_t(start) == 0) {
+        start = (char *)"(null)";
+      }
       end = start + Str::Length(start);
       break;
 
@@ -672,9 +694,12 @@ void IWriter::Vprintf(const char *p, va_list args) {
       char *p = va_arg(args, char *) + printfPointerOffset;
 #if CHECK_POINTER_SIGN
       if (intptr_t(p) < 0) {
-        p = (char *)"ERR Invalid pointer";
+        p = (char *)"(invalid)";
       }
 #endif
+      if (intptr_t(p) == 0) {
+        p = (char *)"(null)";
+      }
       const size_t length = Str::Length(p);
       if (IsYamlSafe(p)) {
         start = p;
@@ -700,9 +725,12 @@ void IWriter::Vprintf(const char *p, va_list args) {
       const char *p = va_arg(args, char *) + printfPointerOffset;
 #if CHECK_POINTER_SIGN
       if (intptr_t(p) < 0) {
-        p = "ERR Invalid pointer";
+        p = "(invalid)";
       }
 #endif
+      if (intptr_t(p) == 0) {
+        p = (char *)"(null)";
+      }
       const size_t length = Str::Length(p);
       char *jsonBuffer =
           length <= sizeof(scratch) / 2 ? scratch : (char *)malloc(2 * length);

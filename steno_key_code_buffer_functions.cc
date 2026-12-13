@@ -64,6 +64,8 @@ static bool ReadIntegerParameter(int &result, const char *p,
 // `a b {#key1} c {#key2}` with two backspaces should leave:
 // `a {#key1} {#key2}
 void StenoKeyCodeBuffer::Backspace(int backspaceCount) {
+  assert(backspaceCount > 0);
+
   StenoKeyCode *pEnd = currentOutput;
   StenoKeyCode *d = pEnd;
   int localCount = backspaceCount;
@@ -292,69 +294,97 @@ void StenoKeyCodeBuffer::RepeatLastCharacterCount(int characterCount,
 
 void StenoKeyCodeBuffer::RepeatLastFragmentCount(int fragmentCount,
                                                  int repeatCount) {
+  if (fragmentCount <= 0 || repeatCount <= 0 || GetCount() == 0) {
+    return;
+  }
+
+  StenoKeyCode *pEnd = currentOutput;
+  while (pEnd > buffer && pEnd[-1].IsWhitespace()) {
+    --pEnd;
+  }
+  if (pEnd == buffer) {
+    return;
+  }
+
+  StenoKeyCode *p = pEnd - 1;
+  while (fragmentCount > 0) {
+    while (p > buffer && p->IsWhitespace()) {
+      --p;
+    }
+
+    while (p > buffer && !p->IsWhitespace()) {
+      --p;
+    }
+
+    --fragmentCount;
+
+    if (p == buffer) {
+      break;
+    }
+  }
+
+  if (p->IsWhitespace()) {
+    ++p;
+  }
+
+  const size_t length = size_t(pEnd - p);
+  const size_t spaceLength = Utf8::Length(state.GetSpace());
   for (int i = 0; i < repeatCount; ++i) {
-    StenoKeyCode *p = currentOutput - 1;
-    while (fragmentCount > 0) {
-      while (p > buffer && p->IsWhitespace()) {
-        --p;
-      }
-
-      while (p > buffer && !p->IsWhitespace()) {
-        --p;
-      }
-
-      --fragmentCount;
-    }
-
-    if (p->IsWhitespace()) {
-      ++p;
-    }
-
-    StenoKeyCode *pEnd = currentOutput;
-    while (pEnd > buffer && pEnd[-1].IsWhitespace()) {
-      --pEnd;
+    if (GetRemainingSpace() < length + spaceLength) {
+      break;
     }
     AppendSpace();
-    while (p < pEnd) {
-      *currentOutput++ = *p++;
-    }
+    memcpy(currentOutput, p, length * sizeof(StenoKeyCode));
+    currentOutput += length;
   }
 }
 
 void StenoKeyCodeBuffer::RepeatLastWordCount(int wordCount, int repeatCount) {
-  for (int i = 0; i < repeatCount; ++i) {
-    StenoKeyCode *p = currentOutput;
-    while (wordCount > 0) {
-      if (p == buffer) {
-        return;
-      }
-      --p;
-      while (p > buffer && p->IsWhitespace()) {
-        --p;
-      }
+  if (wordCount <= 0 || repeatCount <= 0 || GetCount() == 0) {
+    return;
+  }
 
-      if (p->IsWordCharacter()) {
-        while (p > buffer && p[-1].IsWordCharacter()) {
-          --p;
-        }
-      } else {
-        while (p > buffer && !p[-1].IsWordCharacter() &&
-               !p[-1].IsWhitespace()) {
-          --p;
-        }
-      }
+  StenoKeyCode *pEnd = currentOutput;
+  while (pEnd > buffer && pEnd[-1].IsWhitespace()) {
+    --pEnd;
+  }
+  if (pEnd == buffer) {
+    return;
+  }
 
-      --wordCount;
+  StenoKeyCode *p = pEnd;
+  while (wordCount > 0 && p > buffer) {
+    StenoKeyCode *q = p - 1;
+    while (q > buffer && q->IsWhitespace()) {
+      --q;
+    }
+    if (q->IsWhitespace()) {
+      break; // Only leading whitespace remains.
     }
 
-    StenoKeyCode *pEnd = currentOutput;
-    while (pEnd > buffer && pEnd[-1].IsWhitespace()) {
-      --pEnd;
+    if (q->IsWordCharacter()) {
+      while (q > buffer && q[-1].IsWordCharacter()) {
+        --q;
+      }
+    } else {
+      while (q > buffer && !q[-1].IsWordCharacter() && !q[-1].IsWhitespace()) {
+        --q;
+      }
+    }
+
+    p = q;
+    --wordCount;
+  }
+
+  const size_t length = size_t(pEnd - p);
+  const size_t spaceLength = Utf8::Length(state.GetSpace());
+  for (int i = 0; i < repeatCount; ++i) {
+    if (GetRemainingSpace() < length + spaceLength) {
+      break;
     }
     AppendSpace();
-    while (p < pEnd) {
-      *currentOutput++ = *p++;
-    }
+    memcpy(currentOutput, p, length * sizeof(StenoKeyCode));
+    currentOutput += length;
   }
 }
 
@@ -787,7 +817,7 @@ bool StenoKeyCodeBuffer::RetroDoubleQuotesFunction(
 }
 
 bool StenoKeyCodeBuffer::SetCaseFunction(const List<char *> &parameters) {
-  if (parameters.GetCount() > 3) {
+  if (parameters.GetCount() < 2 || parameters.GetCount() > 3) {
     return false;
   }
 
@@ -1173,6 +1203,15 @@ TEST_BEGIN("StenoKeyCodeBuffer: :repeat_last_character:1") {
 }
 TEST_END
 
+TEST_BEGIN("StenoKeyCodeBuffer: :repeat_last_word:2:3") {
+  StenoKeyCodeBuffer buffer;
+  buffer.Reset();
+  buffer.AppendText("bird cat dog", 12, StenoCaseMode::NORMAL);
+  buffer.RepeatLastWordCount(2, 3);
+  AssertBufferContent(buffer, "bird cat dog cat dog cat dog cat dog");
+}
+TEST_END
+
 TEST_BEGIN("StenoKeyCodeBuffer: :repeat_last_character:3") {
   StenoKeyCodeBuffer buffer;
   buffer.Reset();
@@ -1216,6 +1255,15 @@ TEST_BEGIN("StenoKeyCodeBuffer: :repeat_last_fragment:2") {
   buffer.AppendText("ab: (c)", 7, StenoCaseMode::NORMAL);
   buffer.RepeatLastFragmentCount(2, 1);
   AssertBufferContent(buffer, "ab: (c) ab: (c)");
+}
+TEST_END
+
+TEST_BEGIN("StenoKeyCodeBuffer: :repeat_last_fragment:2:2") {
+  StenoKeyCodeBuffer buffer;
+  buffer.Reset();
+  buffer.AppendText("ab: (c)", 7, StenoCaseMode::NORMAL);
+  buffer.RepeatLastFragmentCount(2, 2);
+  AssertBufferContent(buffer, "ab: (c) ab: (c) ab: (c)");
 }
 TEST_END
 

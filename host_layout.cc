@@ -121,7 +121,6 @@ void HostLayouts::SetData(const HostLayouts &layouts) {
 void HostLayouts::SetActiveLayout(const HostLayout &layout) {
   activeLayout = &layout;
   UnicodeScript::instance.SetScript(activeLayout->GetScript());
-  UnicodeScript::instance.ExecuteInitScript();
 }
 
 bool HostLayouts::SetActiveLayout(const char *name) {
@@ -174,7 +173,7 @@ void HostLayouts::DumpHostLayout_Binding(void *context,
   Console::Printf("\n\n");
 }
 
-void HostLayouts::ListHostLayouts() {
+void HostLayouts::PrintAvailableHostLayouts_Binding() {
   const ExternalFlashSentry sentry;
 
   Console::Printf("[");
@@ -184,12 +183,12 @@ void HostLayouts::ListHostLayouts() {
     Console::Printf(format, layout->GetName());
     format = ",%Y";
   }
-  Console::Printf("]\n\n");
+  Console::Printf("]\n");
 }
 
-void HostLayouts::GetHostLayout() {
+void HostLayouts::PrintHostLayout_Binding() {
   const ExternalFlashSentry sentry;
-  Console::Printf("%s\n\n", HostLayouts::GetActiveLayout().GetName());
+  Console::Printf("%s\n", HostLayouts::GetActiveLayout().GetName());
 }
 
 //---------------------------------------------------------------------------

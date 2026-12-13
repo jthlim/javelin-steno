@@ -19,7 +19,7 @@ public:
   operator const T *() const {
     const T *result = p;
 #if defined(JAVELIN_PLATFORM_NRF5_SDK)
-    asm volatile("dsb");
+    asm volatile("dsb" : "+r"(result) : : "memory");
 #endif
     return result;
   }

@@ -17,7 +17,6 @@ QueueEntry<SplitMidi::EntryData> *
 SplitMidi::SplitMidiData::CreateEntry(const uint8_t *data, size_t length) {
   QueueEntry<EntryData> *entry = new (length) QueueEntry<EntryData>;
   entry->data.length = length;
-  entry->next = nullptr;
   memcpy(entry->data.data, data, length);
   return entry;
 }

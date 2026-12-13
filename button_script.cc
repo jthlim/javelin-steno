@@ -105,10 +105,10 @@ void ButtonScript::Reset() {
   pressCount = 0;
   releaseCount = 0;
   stenoState = 0;
-  eventHistory[0] = nullptr;
-  eventHistory[1] = nullptr;
-  eventHistory[2] = nullptr;
-  eventHistory[3] = nullptr;
+  for (size_t i = 0; i < EVENT_HISTORY_COUNT; ++i) {
+    free(eventHistory[i]);
+    eventHistory[i] = nullptr;
+  }
   Mem::Clear(scriptCallbacks);
   Buffer *buffer = bufferHead;
   while (buffer) {
@@ -154,6 +154,20 @@ void ButtonScript::ExecuteScriptId(ButtonScriptId scriptId,
 
   const ScriptCallback &callback = scriptCallbacks[(size_t)scriptId];
   Script::ExecuteScript(callback.byteCode, callback.offset);
+}
+
+void ButtonScript::ExecuteScriptId(ButtonScriptId scriptId, uint32_t scriptTime,
+                                   const intptr_t *parameters,
+                                   size_t parameterCount) {
+  if (scriptId >= ButtonScriptId::COUNT) {
+    return;
+  }
+
+  this->scriptTime = scriptTime;
+
+  const ScriptCallback &callback = scriptCallbacks[(size_t)scriptId];
+  Script::ExecuteScript(callback.byteCode, callback.offset, parameters,
+                        parameterCount);
 }
 
 void ButtonScript::ExecuteScriptIndex(size_t index, uint32_t scriptTime) {
@@ -298,7 +312,7 @@ void ButtonScript::StartTimer(int32_t timerId, uint32_t interval,
 [[gnu::weak]] void ButtonScript::OnStenoKeyReleased() {}
 [[gnu::weak]] void ButtonScript::CancelStenoKeys(StenoKeyState state) {}
 [[gnu::weak]] void ButtonScript::CancelAllStenoKeys() {}
-[[gnu::weak]] bool ButtonScript::ProcessScanCode(int scanCode,
+[[gnu::weak]] bool ButtonScript::ProcessScanCode(uint32_t scanCode,
                                                  ScanCodeAction action) {
   return false;
 }
@@ -310,7 +324,7 @@ void ButtonScript::SendText(const uint8_t *text) {
 #endif
 }
 
-bool ButtonScript::ProcessScanCode(int scanCode, ScanCodeAction action) {
+bool ButtonScript::ProcessScanCode(uint32_t scanCode, ScanCodeAction action) {
 #if JAVELIN_USE_EMBEDDED_STENO
   const uint32_t modifiers =
       keyState.GetRange(KeyCode::L_CTRL, KeyCode::L_CTRL + 8)
@@ -382,21 +396,14 @@ public:
 
   static void IsScanCodePressed(ButtonScript &script,
                                 const ScriptByteCode *byteCode) {
-    const uint32_t key = (uint32_t)script.Pop();
-    int isPressed;
-    if (key < 256) {
-      isPressed = script.keyState.IsSet(key);
-    } else {
-      isPressed = script.otherScanCodes.Contains(key);
-    }
-    script.Push(isPressed);
+    const uint32_t scanCode = (uint32_t)script.Pop();
+    script.Push(script.IsScanCodePressed(scanCode));
   }
 
   static void PressStenoKey(ButtonScript &script,
                             const ScriptByteCode *byteCode) {
     const uint32_t stenoKey = (uint32_t)script.Pop();
     if (stenoKey < (uint32_t)StenoKey::COUNT) {
-
       script.stenoState |= (1ULL << stenoKey);
       script.OnStenoKeyPressed();
     }
@@ -429,7 +436,7 @@ public:
                               const ScriptByteCode *byteCode) {
     const uint32_t buttonIndex = (uint32_t)script.Pop();
     int isPressed = 0;
-    if (buttonIndex < script.buttonState.BIT_COUNT) {
+    if (buttonIndex < script.buttonState.GetCount()) {
       isPressed = script.buttonState.IsSet(buttonIndex);
     }
     script.Push(isPressed);
@@ -479,8 +486,10 @@ public:
         }
         break;
       }
-      ++buttonIndex;
       ++text;
+      if (++buttonIndex >= script.buttonState.GetCount()) {
+        break;
+      }
     }
     return true;
   }
@@ -738,10 +747,11 @@ public:
   static void SendEvent(ButtonScript &script, const ScriptByteCode *byteCode) {
     const intptr_t offset = script.Pop();
     const char *text = byteCode->GetScriptData<char>(offset);
+    free(script.eventHistory[0]);
     for (size_t i = 0; i < EVENT_HISTORY_COUNT - 1; ++i) {
       script.eventHistory[i] = script.eventHistory[i + 1];
     }
-    script.eventHistory[EVENT_HISTORY_COUNT - 1] = text;
+    script.eventHistory[EVENT_HISTORY_COUNT - 1] = Str::Dup(text);
     if (Console::IsEventEnabled(ConsoleEvent::SCRIPT)) {
       Console::Printf("EV e: c\nt: %Y\n\n", text);
     }
@@ -967,12 +977,18 @@ public:
 
   static void PressButton(ButtonScript &script,
                           const ScriptByteCode *byteCode) {
-    script.PressButton(script.Pop(), script.scriptTime);
+    size_t buttonIndex = script.Pop();
+    if (buttonIndex < ButtonState::GetCount()) {
+      script.PressButton(buttonIndex, script.scriptTime);
+    }
   }
 
   static void ReleaseButton(ButtonScript &script,
                             const ScriptByteCode *byteCode) {
-    script.ReleaseButton(script.Pop(), script.scriptTime);
+    size_t buttonIndex = script.Pop();
+    if (buttonIndex < ButtonState::GetCount()) {
+      script.ReleaseButton(buttonIndex, script.scriptTime);
+    }
   }
 
   static void PressMouseButton(ButtonScript &script,
@@ -1128,44 +1144,44 @@ public:
   }
 
   static void Sin(ButtonScript &script, const ScriptByteCode *byteCode) {
-    const float angle = (int)script.Pop() * (M_PI / 32768);
-    const float value = sin(angle);
+    const float angle = (int)script.Pop() * float(M_PI / 32768);
+    const float value = sinf(angle);
     const int fixedPointValue = int(65536 * value);
     script.Push(fixedPointValue);
   }
 
   static void Cos(ButtonScript &script, const ScriptByteCode *byteCode) {
-    const float angle = (int)script.Pop() * (M_PI / 32768);
-    const float value = cos(angle);
+    const float angle = (int)script.Pop() * float(M_PI / 32768);
+    const float value = cosf(angle);
     const int fixedPointValue = int(65536 * value);
     script.Push(fixedPointValue);
   }
 
   static void Tan(ButtonScript &script, const ScriptByteCode *byteCode) {
-    const float angle = (int)script.Pop() * (M_PI / 32768);
-    const float value = tan(angle);
+    const float angle = (int)script.Pop() * float(M_PI / 32768);
+    const float value = tanf(angle);
     const int fixedPointValue = int(65536 * value);
     script.Push(fixedPointValue);
   }
 
   static void Asin(ButtonScript &script, const ScriptByteCode *byteCode) {
-    const int value = (int)script.Pop() / 65536.0f;
-    const float angle = asin(value);
-    const int fixedPointDegrees = (int)(angle * (32768 / M_PI));
+    const float value = (int)script.Pop() / 65536.0f;
+    const float angle = asinf(value);
+    const int fixedPointDegrees = (int)(angle * float(32768 / M_PI));
     script.Push(fixedPointDegrees);
   }
 
   static void Acos(ButtonScript &script, const ScriptByteCode *byteCode) {
-    const int value = (int)script.Pop() / 65536.0f;
-    const float angle = acos(value);
-    const int fixedPointDegrees = (int)(angle * (32768 / M_PI));
+    const float value = (int)script.Pop() / 65536.0f;
+    const float angle = acosf(value);
+    const int fixedPointDegrees = (int)(angle * float(32768 / M_PI));
     script.Push(fixedPointDegrees);
   }
 
   static void Atan(ButtonScript &script, const ScriptByteCode *byteCode) {
-    const int value = (int)script.Pop() / 65536.0f;
-    const float angle = atan(value);
-    const int fixedPointDegrees = (int)(angle * (32768 / M_PI));
+    const float value = (int)script.Pop() / 65536.0f;
+    const float angle = atanf(value);
+    const int fixedPointDegrees = (int)(angle * float(32768 / M_PI));
     script.Push(fixedPointDegrees);
   }
 
@@ -1525,6 +1541,23 @@ public:
     const void *totpData = byteCode->GetScriptData<void>(offset);
     script.Push(Totp::GetPeriod(totpData));
   }
+
+  static void GetBatteryCount(ButtonScript &script,
+                              const ScriptByteCode *byteCode) {
+    script.Push(Power::GetBatteryCount());
+  }
+
+  static void IsBatteryCharging(ButtonScript &script,
+                                const ScriptByteCode *byteCode) {
+    size_t index = script.Pop();
+    script.Push(Power::IsBatteryCharging(index));
+  }
+
+  static void GetBatteryCharge(ButtonScript &script,
+                               const ScriptByteCode *byteCode) {
+    size_t index = script.Pop();
+    script.Push(Power::GetBatteryPercentage(index));
+  }
 };
 
 constexpr void (*ButtonScript::FUNCTION_TABLE[])(ButtonScript &,
@@ -1664,6 +1697,9 @@ constexpr void (*ButtonScript::FUNCTION_TABLE[])(ButtonScript &,
     &Function::IsDateTimeValid,
     &Function::GenerateTotp,
     &Function::GetTotpPeriod,
+    &Function::GetBatteryCount,
+    &Function::IsBatteryCharging,
+    &Function::GetBatteryCharge,
 };
 
 void ButtonScript::PrintEventHistory() {
@@ -1674,7 +1710,7 @@ void ButtonScript::PrintEventHistory() {
     Console::Printf(format + isFirst, event);
     isFirst = false;
   }
-  Console::Printf("]\n\n");
+  Console::Printf("]\n");
 }
 
 void ButtonScript::RunConsoleCommand(const char *command,
@@ -1690,6 +1726,20 @@ void ButtonScript::RunConsoleCommand(const char *command,
   }
 
   Push(byteCode->GetStringOffset(result));
+}
+
+//---------------------------------------------------------------------------
+
+[[gnu::weak]] bool ButtonScript::IsScanCodePressed(uint32_t scanCode) {
+  return DefaultIsScanCodePressed(scanCode);
+}
+
+bool ButtonScript::DefaultIsScanCodePressed(uint32_t scanCode) {
+  if (scanCode < keyState.GetCount()) {
+    return keyState.IsSet(scanCode);
+  } else {
+    return otherScanCodes.Contains(scanCode);
+  }
 }
 
 //---------------------------------------------------------------------------

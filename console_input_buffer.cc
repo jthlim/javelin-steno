@@ -7,32 +7,31 @@
 
 //---------------------------------------------------------------------------
 
-ConsoleInputBuffer::ConsoleInputBufferData ConsoleInputBuffer::instance;
+ConsoleInputBuffer::Data ConsoleInputBuffer::instance;
 
 //---------------------------------------------------------------------------
 
 inline QueueEntry<ConsoleInputBuffer::EntryData> *
-ConsoleInputBuffer::ConsoleInputBufferData::CreateEntry(
-    const void *data, size_t length, ConnectionId connectionId,
-    uint16_t connectionHandle) {
+ConsoleInputBuffer::Data::CreateEntry(const void *data, size_t length,
+                                      ConnectionId connectionId,
+                                      uint16_t connectionHandle) {
   QueueEntry<EntryData> *entry = new (length) QueueEntry<EntryData>;
   entry->data.connectionId = connectionId;
   entry->data.connectionHandle = connectionHandle;
   entry->data.length = length;
-  entry->next = nullptr;
   memcpy(entry->data.data, data, length);
   return entry;
 }
 
 //---------------------------------------------------------------------------
 
-void ConsoleInputBuffer::ConsoleInputBufferData::Add(
-    const uint8_t *data, size_t length, ConnectionId connectionId,
-    uint16_t connectionHandle) {
+void ConsoleInputBuffer::Data::Add(const uint8_t *data, size_t length,
+                                   ConnectionId connectionId,
+                                   uint16_t connectionHandle) {
   AddEntry(CreateEntry(data, length, connectionId, connectionHandle));
 }
 
-void ConsoleInputBuffer::ConsoleInputBufferData::Process() {
+void ConsoleInputBuffer::Data::Process() {
   if (!head) [[likely]] {
     return;
   }
@@ -57,15 +56,13 @@ void ConsoleInputBuffer::ConsoleInputBufferData::Process() {
 #if JAVELIN_SPLIT
 #if JAVELIN_SPLIT_IS_MASTER
 
-void ConsoleInputBuffer::ConsoleInputBufferData::OnDataReceived(
-    const void *data, size_t length) {
+void ConsoleInputBuffer::Data::OnDataReceived(const void *data, size_t length) {
   Add((const uint8_t *)data + 1, length - 1,
       (ConnectionId)((const uint8_t *)data)[0]);
 }
 
 #else
-void ConsoleInputBuffer::ConsoleInputBufferData::UpdateBuffer(
-    TxBuffer &buffer) {
+void ConsoleInputBuffer::Data::UpdateBuffer(TxBuffer &buffer) {
   if (!head) [[likely]] {
     return;
   }
@@ -95,6 +92,21 @@ void ConsoleInputBuffer::ConsoleInputBufferData::UpdateBuffer(
     RemoveHead();
   }
 }
+
+void ConsoleInputBuffer::Data::OnTransmitConnectionReset() {
+  if (isConnected && passthroughConsoleToMaster) {
+    Console::SendReinitialize();
+  }
+  isConnected = false;
+}
+void ConsoleInputBuffer::Data::OnTransmitConnected() {
+  bool wasConnected = isConnected;
+  isConnected = true;
+  if (!wasConnected) {
+    Console::SendReinitialize();
+  }
+}
+
 #endif
 #endif
 
@@ -109,17 +121,26 @@ void ConsoleInputBuffer::SetConsoleModeBinding(void *context,
 
   ++mode;
   if (Str::Eq(mode, "passthrough")) {
+    Console::SendOk();
+    Console::Flush();
+    if (instance.passthroughConsoleToMaster) {
+      return;
+    }
     instance.passthroughConsoleToMaster = true;
+    Console::SendReinitialize();
   } else if (Str::Eq(mode, "local")) {
+    Console::SendOk();
+    Console::Flush();
+    if (!instance.passthroughConsoleToMaster) {
+      return;
+    }
+    Console::SendReinitialize();
     instance.passthroughConsoleToMaster = false;
   } else {
     Console::Printf("ERR Unable to set console mode: \"%s\"\n\n", mode);
+    Console::Flush();
     return;
   }
-
-  Console::SendOk();
-  Console::Flush();
-  OnConsoleModeChanged();
 }
 
 void ConsoleInputBuffer::AddConsoleCommands(Console &console) {
@@ -128,8 +149,6 @@ void ConsoleInputBuffer::AddConsoleCommands(Console &console) {
       "Controls where console commands are run [\"passthrough\", \"local\"]",
       &ConsoleInputBuffer::SetConsoleModeBinding, nullptr);
 }
-
-[[gnu::weak]] void ConsoleInputBuffer::OnConsoleModeChanged() {}
 
 #endif
 

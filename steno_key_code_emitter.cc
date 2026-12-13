@@ -47,20 +47,18 @@ bool StenoKeyCodeEmitter::Process(const StenoKeyCode *previous,
 
   // Now the length of previous represents how much needs to be backspaced.
   for (size_t i = 0; i < previousLength; ++i) {
-    if (!previous[i].IsRawKeyCode()) {
-      context.shouldCombineUndo = false;
-      context.TapKey(KeyCode::BACKSPACE);
+    if (previous[i].IsRawKeyCode()) {
+      continue;
     }
+    if (context.shouldCombineUndo) {
+      context.shouldCombineUndo = false;
+      context.UpdateModifiers(0);
+    }
+    context.TapKey(KeyCode::BACKSPACE);
   }
 
   if (valueLength > 0) {
-    UnicodeScript::instance.SetContext(&context);
-    UnicodeScript::instance.ExecuteBeginScript();
-
-    for (size_t i = 0; i < valueLength; ++i) {
-      context.ProcessStenoKeyCode(value[i]);
-    }
-    UnicodeScript::instance.ExecuteEndScript();
+    Emit(context, value, valueLength);
   }
 
   context.RestoreModifiers();
@@ -69,28 +67,39 @@ bool StenoKeyCodeEmitter::Process(const StenoKeyCode *previous,
 }
 
 void StenoKeyCodeEmitter::Emit(const StenoKeyCode *value, size_t length) const {
-  EmitterContext context;
+  if (!length) {
+    return;
+  }
 
+  EmitterContext context;
+  Emit(context, value, length);
+  context.RestoreModifiers();
+}
+
+void StenoKeyCodeEmitter::Emit(EmitterContext &context,
+                               const StenoKeyCode *value, size_t length) const {
   UnicodeScript::instance.SetContext(&context);
   UnicodeScript::instance.ExecuteBeginScript();
 
+  bool wasPreviousRawKeyCode = false;
   for (size_t i = 0; i < length; ++i) {
-    context.ProcessStenoKeyCode(value[i]);
+    context.ProcessStenoKeyCode(value[i], wasPreviousRawKeyCode);
+    wasPreviousRawKeyCode = value[i].IsRawKeyCode();
   }
 
   UnicodeScript::instance.ExecuteEndScript();
-
-  context.RestoreModifiers();
 }
 
 //---------------------------------------------------------------------------
 
 void StenoKeyCodeEmitter::EmitterContext::ProcessStenoKeyCode(
-    StenoKeyCode stenoKeyCode) {
+    StenoKeyCode stenoKeyCode, bool wasPreviousRawKeyCode) {
   // Convert the incoming keyCode to a raw character code.
   if (stenoKeyCode.IsRawKeyCode()) {
-    UpdateModifiers(initialModifiers);
-    modifiers = initialModifiers;
+    if (!wasPreviousRawKeyCode) {
+      UpdateModifiers(initialModifiers);
+      modifiers = initialModifiers;
+    }
 
     if (stenoKeyCode.IsPress()) {
       PressKey(stenoKeyCode.GetRawKeyCode());

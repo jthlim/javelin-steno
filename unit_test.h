@@ -16,7 +16,7 @@ public:
   UnitTest(void (*function)(), const char *name, const char *filename,
            int lineNumber);
 
-  static void main();
+  static int main();
 
 private:
   void (*function)();

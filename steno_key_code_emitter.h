@@ -25,6 +25,8 @@ public:
                    next.GetCount());
   }
 
+  void Emit(EmitterContext &context, const StenoKeyCode *value,
+            size_t length) const;
   void Emit(const StenoKeyCode *value, size_t length) const;
   void Emit(const StenoKeyCodeBuffer &buffer) const {
     Emit(buffer.buffer, buffer.GetCount());

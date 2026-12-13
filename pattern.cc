@@ -242,32 +242,66 @@ Pattern::BuildAtomResult Pattern::ParseAtom(BuildContext &c) {
   case '[': {
     CharacterSetPatternComponent *component =
         new CharacterSetPatternComponent();
-    const char *p = c.p + 1;
+    const uint8_t *p = (const uint8_t *)c.p + 1;
     bool flipBits = false;
     if (*p == '^') {
       flipBits = true;
       ++p;
     }
-    if (*p == '-') {
-      component->SetBit('-');
-      ++p;
-    }
+
+    int lastValue = -1;
+    bool isRange = false;
+
     while (*p != ']') {
       assert(*p);
 
-      if (p[0] == '-' && p[1] != ']') {
-        for (int index = p[-1]; index <= p[1]; ++index) {
+      uint32_t nextValue = *p++;
+      if (nextValue == '\\' && *p != '\0') {
+        nextValue = *p++;
+        switch (nextValue) {
+        case 'b':
+          nextValue = '\b';
+          break;
+        case 'e':
+          nextValue = '\e';
+          break;
+        case 'f':
+          nextValue = '\f';
+          break;
+        case 'n':
+          nextValue = '\n';
+          break;
+        case 'r':
+          nextValue = '\r';
+          break;
+        case 't':
+          nextValue = '\t';
+          break;
+        case 'v':
+          nextValue = '\v';
+          break;
+        }
+      } else if (nextValue == '-' && !isRange && lastValue != -1 && *p != ']' &&
+                 *p != '\0') {
+        isRange = true;
+        continue;
+      }
+
+      if (isRange) {
+        isRange = false;
+        const uint32_t end = nextValue <= 127 ? nextValue : 127;
+        for (uint32_t index = lastValue; index <= end; ++index) {
           component->SetBit(index);
         }
-        // Don't increment p here -- this protects against
-        // bad input where '-' is at the end of a string and there's
-        // no terminating ']'.
+        lastValue = -1;
+      } else if (nextValue < 128) {
+        component->SetBit(nextValue);
+        lastValue = nextValue;
       } else {
-        component->SetBit(*p);
+        lastValue = -1;
       }
-      ++p;
     }
-    c.p = p + 1;
+    c.p = (const char *)p + 1;
     if (flipBits) {
       component->FlipBits();
     }
@@ -426,7 +460,7 @@ PatternMatch Pattern::Search(const char *text, size_t length) const {
     const char *start = text;
     do {
       result.match = matchMethod(start, result.captures, text);
-    } while (!result.match && ++text < searchEnd);
+    } while (!result.match && ++text <= searchEnd);
 #else
     PatternContext context = {
         .start = text,
@@ -434,7 +468,7 @@ PatternMatch Pattern::Search(const char *text, size_t length) const {
     };
     do {
       result.match = root->Match(text, context);
-    } while (!result.match && ++text < searchEnd);
+    } while (!result.match && ++text <= searchEnd);
 #endif
   }
   return result;
@@ -629,6 +663,36 @@ TEST_BEGIN("Pattern: Reverse orthography example test") {
   char *t1 = pattern.Match("occurred").Replace(R"(\1)");
   assert(Str::Eq(t1, "occur"));
   free(t1);
+}
+TEST_END
+
+TEST_BEGIN("Pattern: Test search at end of pattern") {
+  const Pattern pattern = Pattern::Compile(R"(bc)");
+
+  assert(pattern.HasEndAnchor() == false);
+  assert(pattern.GetMinimumLength() == 2);
+  assert(pattern.GetMaximumLength() == 2);
+
+  const char *abc = "abc";
+  const PatternMatch &match = pattern.Search(abc, 3);
+  assert(match.match);
+  assert(match.captures[0] == abc + 1);
+  assert(match.captures[1] == abc + 3);
+}
+TEST_END
+
+TEST_BEGIN("Pattern: Test escaped literal") {
+  const Pattern pattern = Pattern::Compile(R"(\[)");
+
+  assert(pattern.HasEndAnchor() == false);
+  assert(pattern.GetMinimumLength() == 1);
+  assert(pattern.GetMaximumLength() == 1);
+
+  const char *abc = "ab[c";
+  const PatternMatch &match = pattern.Search(abc, 4);
+  assert(match.match);
+  assert(match.captures[0] == abc + 2);
+  assert(match.captures[1] == abc + 3);
 }
 TEST_END
 // spellchecker: enable

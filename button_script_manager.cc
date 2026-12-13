@@ -44,8 +44,14 @@ void Combo::Set(bool isOrdered, int comboTimeOut, const uint8_t *buttonList,
   this->releaseScriptOffset = releaseScriptOffset;
   this->buttonList = buttonList;
   buttonState.ClearAll();
-  while (*buttonList != 0xff) {
-    buttonState.Set(*buttonList++);
+  for (;;) {
+    const size_t buttonIndex = *buttonList++;
+    if (buttonIndex == 0xff) {
+      break;
+    }
+    if (buttonIndex < buttonState.GetCount()) {
+      buttonState.Set(buttonIndex);
+    }
   }
 }
 
@@ -161,6 +167,22 @@ ButtonScriptManager::ExecuteScript(ButtonScriptId scriptId) {
   }
 
   instance.script.ExecuteScriptId(scriptId, Clock::GetMilliseconds());
+}
+
+[[gnu::noinline]] void
+ButtonScriptManager::ExecuteScript(ButtonScriptId scriptId,
+                                   const intptr_t *parameters,
+                                   size_t parameterCount) {
+  if (Flash::IsUpdating()) [[unlikely]] {
+    return;
+  }
+  ButtonScriptManager &instance = GetInstance();
+  if (!instance.isScriptValid) [[unlikely]] {
+    return;
+  }
+
+  instance.script.ExecuteScriptId(scriptId, Clock::GetMilliseconds(),
+                                  parameters, parameterCount);
 }
 
 void ButtonScriptManager::PressButton(size_t buttonIndex, uint32_t scriptTime) {
@@ -471,13 +493,13 @@ void ButtonScriptManager::RunScript_Binding(void *context,
     return;
   }
 
-  static uint8_t buffer[Console::BUFFER_SIZE * 3 / 4];
+  alignas(ScriptByteCode) static uint8_t buffer[Console::BUFFER_SIZE * 3 / 4];
 
   ButtonScriptManager *manager = (ButtonScriptManager *)context;
   ScriptByteCode *byteCode = (ScriptByteCode *)buffer;
 
-  Base64::Decode(buffer, (const uint8_t *)p + 1);
-  if (!byteCode->IsValid()) {
+  size_t byteCodeLength = Base64::Decode(buffer, (const uint8_t *)p + 1);
+  if (byteCodeLength == 0 || !byteCode->IsValid()) {
     Console::Printf("ERR Invalid byte code\n\n");
     return;
   }

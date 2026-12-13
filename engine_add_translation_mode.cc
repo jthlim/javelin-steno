@@ -81,7 +81,7 @@ void StenoEngine::ProcessAddTranslationModeStroke(StenoStroke stroke) {
     }
   } else if (newlineIndex == 0) {
     // No newline yet -- record stroke input.
-    if (altTranslationHistory.GetCount() >
+    if (altTranslationHistory.GetCount() >=
         StenoUserDictionary::MAX_STROKE_COUNT) {
       return;
     }

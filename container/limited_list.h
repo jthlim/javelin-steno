@@ -13,6 +13,8 @@ public:
   bool IsEmpty() const { return count == 0; }
   bool IsNotEmpty() const { return count != 0; }
 
+  const T *GetData() const { return data; }
+
   // Returns the number of elements contained in the list.
   size_t GetCount() const { return (count > CAPACITY) ? CAPACITY : count; }
 

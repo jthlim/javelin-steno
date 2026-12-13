@@ -34,12 +34,11 @@ bool Str::IsSpace(const char *p) {
 
 bool Str::IsWordSeparator(const char *p) {
   for (;;) {
-    if (p[0] == '{' && p[1] == '}') {
-      p += 2;
-      continue;
-    }
-
     if (p[0] == '{') {
+      if (p[1] == '}') {
+        p += 2;
+        continue;
+      }
       if (p[1] == '^') {
         if (p[2] == '}') {
           p += 3;
@@ -53,7 +52,11 @@ bool Str::IsWordSeparator(const char *p) {
     break;
   }
 
-  const char *pEnd = p + Str::Length(p) - 2;
+  size_t remainingLength = Str::Length(p);
+  if (remainingLength < 2) {
+    return false;
+  }
+  const char *pEnd = p + remainingLength - 2;
   for (;;) {
     if (pEnd[1] != '}') {
       return false;
@@ -142,6 +145,10 @@ bool Str::IsFingerSpellingCommand(const char *p) {
       continue;
     }
     if (c == '{') [[unlikely]] {
+      if (p[0] == '>' && p[1] == '}') {
+        p += 2;
+        continue;
+      }
       if (*p != '&') {
         return false;
       }
@@ -438,22 +445,18 @@ const char *Str::AdvanceToNonWordCharacter(const char *p) {
 
 [[gnu::noinline]]
 const char *Str::ParseCommandLine(int *results, const char *commandLine,
-                                  size_t count,
-                                  const char *const *errorMessages) {
+                                  const ParseCommandLineInfo *info,
+                                  size_t count) {
   const char *p = strchr(commandLine, ' ');
-  if (!p) {
-    Console::Print(errorMessages[0]);
-    return nullptr;
-  }
 
   for (size_t i = 0; i < count; ++i) {
-    if (!*p) {
-      Console::Print(errorMessages[i]);
+    if (!p || !*p) {
+      Console::Print(info[i].errorMessage);
       return nullptr;
     }
-    p = ParseInteger(&results[i], p + 1);
+    p = ParseInteger(&results[i], p + 1, info[i].allowNegative);
     if (!p || (*p != ' ' && *p != '\0')) {
-      Console::Print(errorMessages[i]);
+      Console::Print(info[i].errorMessage);
       return nullptr;
     }
   }
@@ -523,6 +526,7 @@ TEST_BEGIN("Str::IsWordSeparator returns correct results") {
   assert(!Str::IsWordSeparator("{^-^}"));
   assert(Str::IsWordSeparator("{}@{^}"));
   assert(!Str::IsWordSeparator("{}-{^}"));
+  assert(!Str::IsWordSeparator("{}"));
 }
 TEST_END
 

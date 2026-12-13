@@ -105,9 +105,7 @@ void AlignedMem<sizeof(size_t)>::Copy(void *d, const void *s, size_t length) {
                  : "s0", "s1", "memory");
   }
   if (length & 4) {
-    int temp;
-    asm volatile("ldr %0, [%1]" : "=l"(temp) : "l"(s));
-    asm volatile("str %0, [%1]" : : "l"(temp), "l"(d) : "memory");
+    *(uint32_t *)d = *(const uint32_t *)s;
   }
 #else
   void *sEnd = (char *)s + length;

@@ -96,6 +96,8 @@ void Flash::BeginWrite(const uint8_t *address) {
 }
 
 void Flash::AddData(const uint8_t *data, size_t length) {
+  assert(length <= BLOCK_SIZE);
+
   size_t offset = intptr_t(target) & (WRITE_DATA_BUFFER_SIZE - 1);
   if (offset + length >= WRITE_DATA_BUFFER_SIZE) {
     const size_t remainingBufferLength = WRITE_DATA_BUFFER_SIZE - offset;
@@ -296,6 +298,7 @@ void Flash::BeginWriteBinding(void *context, const char *commandLine) {
 
   if (IsUpdating()) {
     Console::Printf("ERR Write in progress\n\n");
+    return;
   }
 
   size_t addressValue = 0;
@@ -320,19 +323,27 @@ void Flash::ReadBinding(void *context, const char *commandLine) {
     int length;
   };
 
-  Parameters parameters;
-  static constexpr const char *errors[] = {
-      "ERR Missing address\n\n",
-      "ERR Missing length\n\n",
+  static constexpr ParseCommandLineInfo info[] = {
+      {
+          .allowNegative = false,
+          .errorMessage = "ERR Missing address\n\n",
+      },
+      {
+          .allowNegative = false,
+          .errorMessage = "ERR Missing length\n\n",
+      },
   };
-  if (!Str::ParseCommandLine(&parameters.address, commandLine, 2, errors)) {
+
+  Parameters parameters;
+  if (!Str::ParseCommandLine(&parameters.address, commandLine, info, 2)) {
     return;
   }
 
   ExternalFlash::Begin();
-  Console::Printf("0x%x (0x%x): %D\n\n", parameters.address, parameters.length,
+  Console::Printf("0x%x (0x%x): %D\n\n", parameters.address,
+                  size_t(uint32_t(parameters.length)),
                   (void *)intptr_t(parameters.address),
-                  size_t(parameters.length));
+                  size_t(uint32_t(parameters.length)));
 
   ExternalFlash::End();
 }

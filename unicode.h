@@ -40,17 +40,7 @@ public:
   //
   // On ARM32, IsWhitespace(0) is not defined.
   static bool IsWhitespace(uint32_t c) {
-#if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
-    bool carry;
-    uint32_t dummy;
-    const uint32_t bitmask = 0x8000'1f00;
-    asm("lsrs %1, %2, %3"
-        : "=@cccs"(carry), "=r"(dummy)
-        : "r"(bitmask), "r"(c));
-    return carry;
-#else
     return c == ' ' || (9 <= c && c <= 13);
-#endif
   }
 
   static bool IsWordCharacter(uint32_t c);

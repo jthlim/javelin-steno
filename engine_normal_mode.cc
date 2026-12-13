@@ -215,8 +215,9 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
     const StenoStroke *strokes =
         previousConversionBuffer.segmentBuilder.GetStrokes(strokeIndex);
     Console::Printf(
-        " %s%zu (%s): %T | \"%J\" | %s\n", i >= startingOffset ? "*" : "", i,
-        segment.state->GetLookupTypeName(), strokes, segment.strokeLength,
+        " %s%zu (%s): 0x%x | %T | \"%J\" | %s\n",
+        i >= startingOffset ? "*" : "", i, segment.state->GetLookupTypeName(),
+        *(uint32_t *)segment.state, strokes, segment.strokeLength,
         segment.lookup.GetText(), segment.state->GetHistoryRequirementsName());
   }
 
@@ -231,8 +232,9 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
     const StenoStroke *strokes =
         nextConversionBuffer.segmentBuilder.GetStrokes(strokeIndex);
     Console::Printf(
-        " %s%zu (%s): %T | \"%J\" | %s\n", i >= startingOffset ? "*" : "", i,
-        segment.state->GetLookupTypeName(), strokes, segment.strokeLength,
+        " %s%zu (%s): 0x%x | %T | \"%J\" | %s\n",
+        i >= startingOffset ? "*" : "", i, segment.state->GetLookupTypeName(),
+        *(uint32_t *)segment.state, strokes, segment.strokeLength,
         segment.lookup.GetText(), segment.state->GetHistoryRequirementsName());
   }
   Console::Printf("\n");
@@ -341,7 +343,7 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
 
   if (printSuggestions) {
     // PrintSuggestions will overwrite the previousConversionBuffer
-    PrintSuggestions(previousSegments, nextSegments,
+    PrintSuggestions(nextSegments,
                      nextConversionBuffer.segmentBuilder.GetStartingStrokeId());
   }
 
@@ -404,7 +406,7 @@ void StenoEngine::ProcessNormalModeUndo() {
       undoCount >= conversionCount ? 0 : conversionCount - undoCount;
 
   // Mark last lookup type as unknown to ensure a full lookup is performed.
-  // Without this, undoing 'obliterates' does nto work as expected.
+  // Without this, undoing 'obliterates' does not work as expected.
   const StenoState backState = history.Back().state;
   history.MarkLastLookupTypeAsUnknown();
 
@@ -452,8 +454,9 @@ void StenoEngine::ProcessNormalModeUndo() {
     const StenoStroke *strokes =
         previousConversionBuffer.segmentBuilder.GetStrokes(strokeIndex);
     Console::Printf(
-        " %s%zu (%s): %T | \"%J\" | %s\n", i >= startingOffset ? "*" : "", i,
-        segment.state->GetLookupTypeName(), strokes, segment.strokeLength,
+        " %s%zu (%s): 0x%x | %T | \"%J\" | %s\n",
+        i >= startingOffset ? "*" : "", i, segment.state->GetLookupTypeName(),
+        *(uint32_t *)segment.state, strokes, segment.strokeLength,
         segment.lookup.GetText(), segment.state->GetHistoryRequirementsName());
   }
 
@@ -468,8 +471,9 @@ void StenoEngine::ProcessNormalModeUndo() {
     const StenoStroke *strokes =
         nextConversionBuffer.segmentBuilder.GetStrokes(strokeIndex);
     Console::Printf(
-        " %s%zu (%s): %T | \"%J\" | %s\n", i >= startingOffset ? "*" : "", i,
-        segment.state->GetLookupTypeName(), strokes, segment.strokeLength,
+        " %s%zu (%s): 0x%x | %T | \"%J\" | %s\n",
+        i >= startingOffset ? "*" : "", i, segment.state->GetLookupTypeName(),
+        *(uint32_t *)segment.state, strokes, segment.strokeLength,
         segment.lookup.GetText(), segment.state->GetHistoryRequirementsName());
   }
   Console::Printf("\n");
@@ -587,9 +591,9 @@ void StenoEngine::CreateSegmentsUsingLongerResult(
 }
 
 void StenoEngine::ConvertText(StenoKeyCodeBuffer &keyCodeBuffer,
-                              StenoSegmentList &segments, size_t startingOffset,
-                              size_t startingStrokeId,
-                              bool executeSideEffects) {
+                              const StenoSegmentList &segments,
+                              size_t startingOffset, size_t startingStrokeId,
+                              bool executeSideEffects, bool placeSpaceAfter) {
   StenoState endState;
   if (startingOffset == segments.GetCount()) {
     keyCodeBuffer.Reset();
@@ -677,10 +681,13 @@ void StenoEngine::PrintPaperTape(StenoStroke stroke,
   const StenoStroke *strokes =
       nextConversionBuffer.segmentBuilder.GetStrokes(startingStrokeIndex);
   const size_t length = segment.strokeLength;
-  const StenoDictionary *provider =
-      GetDictionary().GetDictionaryForOutline(strokes, length);
-  if (provider != nullptr) {
-    Console::Printf("\nd: %Y", provider->GetName());
+
+  if (segment.lookupType == SegmentLookupType::DIRECT) {
+    const StenoDictionary *provider =
+        GetDictionary().GetDictionaryForOutline(strokes, length);
+    if (provider != nullptr) {
+      Console::Printf("\nd: %Y", provider->GetName());
+    }
   }
 
   // Unescape buffer commands.
@@ -692,6 +699,9 @@ void StenoEngine::PrintPaperTape(StenoStroke stroke,
       int c = *p++;
       if (c == '\\') {
         c = *p++;
+
+        // No c == '\0' check required here. This is created internally and
+        // never writes a single backslash before the string end.
       }
       writer.WriteByte(c);
     }
@@ -702,8 +712,7 @@ void StenoEngine::PrintPaperTape(StenoStroke stroke,
   }
 }
 
-void StenoEngine::PrintSuggestions(const StenoSegmentList &previousSegments,
-                                   const StenoSegmentList &nextSegments,
+void StenoEngine::PrintSuggestions(const StenoSegmentList &nextSegments,
                                    size_t nextStartStrokeId) {
 #if ENABLE_PROFILE_SUGGESTIONS
   sysTick->EnableCycleCount();
@@ -720,7 +729,7 @@ void StenoEngine::PrintSuggestions(const StenoSegmentList &previousSegments,
       return;
     }
 
-    PrintFingerSpellingSuggestions(previousSegments, nextSegments);
+    PrintFingerSpellingSuggestions(nextSegments);
     return;
   }
 
@@ -828,22 +837,43 @@ exit:
 }
 
 void StenoEngine::PrintFingerSpellingSuggestions(
-    const StenoSegmentList &previousSegments,
     const StenoSegmentList &nextSegments) {
+
+  // Populate nextConversionBuffer
+  size_t startingIndex = nextSegments.GetCount();
+
+  // The first one is already known to be finger spelling. skip it.
+  if (startingIndex > 1) {
+    --startingIndex;
+  }
+
+  // Continue including any further finger spellings that are not spaces.
+  while (startingIndex > 1) {
+    const StenoState state = *nextSegments[startingIndex - 1].state;
+    if (state.isSpace) {
+      break;
+    }
+    if (state.isHistoryExtending || state.joinNext) {
+      --startingIndex;
+      continue;
+    }
+    break;
+  }
+
+  ConvertText(
+      nextConversionBuffer.keyCodeBuffer, nextSegments, startingIndex - 1,
+      nextConversionBuffer.segmentBuilder.GetStartingStrokeId(), false, false);
+
   // Get the last word out of the buffer and look that up.
   char buffer[256];
-  char *p = buffer + sizeof(buffer) - 2;
+  char *p = buffer + sizeof(buffer) - 3;
   const StenoKeyCode *skc =
       nextConversionBuffer.keyCodeBuffer.currentOutput - 1;
-
-  if (placeSpaceAfter && skc > nextConversionBuffer.keyCodeBuffer.buffer) {
-    skc--;
-  }
 
   size_t keyCodeCount = 0;
   while (skc >= nextConversionBuffer.keyCodeBuffer.buffer &&
          !skc->IsWhitespace() && !skc->IsRawKeyCode()) {
-    const uint32_t unicode = skc->GetUnicode();
+    const uint32_t unicode = skc->ResolveOutputUnicode();
     const size_t length = Utf8Pointer::BytesForCharacterCode(unicode);
     p -= length;
     if (p <= buffer) {
@@ -855,17 +885,26 @@ void StenoEngine::PrintFingerSpellingSuggestions(
   }
 
   if (keyCodeCount >= 3) {
-    char t = buffer[253];
-    buffer[253] = '^';
-    buffer[254] = '}';
-    buffer[255] = '\0';
+    char backup[4];
+
+    // Print suggestion for a prefix with one less character at the end.
+    Utf8Pointer utf8(buffer + 253);
+    --utf8;
+
+    char *pEnd = utf8.GetRawPointer();
+    memcpy(backup, pEnd, 4);
+
+    pEnd[0] = '^';
+    pEnd[1] = '}';
+    pEnd[2] = '\0';
     p[-1] = '{';
     PrintSuggestion(p - 1, 1, keyCodeCount - 1);
-    buffer[253] = t;
+
+    memcpy(pEnd, backup, 4);
   }
 
   if (keyCodeCount >= 2) {
-    buffer[254] = '\0';
+    buffer[253] = '\0';
     PrintSuggestion(p, 1, keyCodeCount);
   }
 }

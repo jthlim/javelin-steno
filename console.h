@@ -80,6 +80,7 @@ public:
 
   void HandleInput(const char *data, size_t length, ConnectionId connectionId);
   static void SendOk();
+  static void SendReinitialize();
 
   // Returns true if successful.
   static bool RunCommand(const char *command, IWriter &writer);

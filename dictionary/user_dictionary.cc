@@ -45,14 +45,6 @@ struct StenoUserDictionaryEntry {
 
 //---------------------------------------------------------------------------
 
-template <typename T> T *RoundToPage(T *p, size_t pageSize) {
-  intptr_t i = (intptr_t)p;
-  i &= -pageSize;
-  return (T *)i;
-}
-
-//---------------------------------------------------------------------------
-
 inline uint32_t StenoUserDictionaryData::Crc32() const {
   return ::Crc32::Hash(this, sizeof(*this));
 }
@@ -218,6 +210,9 @@ void StenoUserDictionary::PrintEntriesWithPrefix(
       if (Str::HasPrefix(text, context.prefix) &&
           text[context.prefixLength] != 0) {
         context.Add(entry->strokes, entry->strokeLength, text, this);
+        if (context.IsDone()) {
+          return;
+        }
       }
       break;
     }
@@ -505,7 +500,7 @@ bool StenoUserDictionary::RemoveFromReverseHashTable(
 
       if (entry == entryToDelete) {
         WriteReverseEntryIndex(entryIndex, OFFSET_DELETED);
-        return entry;
+        return true;
       }
     }
 

@@ -26,18 +26,28 @@ public:
   void OnMount() {
     isMounted = true;
     isSuspended = false;
+    isSerialConsoleActive = false;
   }
-  void OnUnmount() { isMounted = false; }
+  void OnUnmount() {
+    isMounted = false;
+    isSuspended = false;
+    isSerialConsoleActive = false;
+  }
 
-  void OnSuspend() { isSuspended = true; }
-  void OnResume() { isSuspended = false; }
+  void OnSuspend() {
+    isSuspended = true;
+    isSerialConsoleActive = false;
+  }
+  void OnResume() {
+    isSuspended = false;
+    isSerialConsoleActive = false;
+  }
 
   bool HasData() {
     return flags != 0 || ledStatus.GetValue() != 0 || batteryPercentage != 0;
   }
   void Reset() {
     flags = 0;
-    isSuspended = true;
     ledStatus.Reset();
     batteryPercentage = 0;
   }

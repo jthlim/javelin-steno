@@ -25,7 +25,8 @@ struct StenoKeyCodeEmitter::EmitterContext {
   static const uint16_t ALT_HEX_KEY_CODES[];
   static const uint16_t KP_ALT_HEX_KEY_CODES[];
 
-  void ProcessStenoKeyCode(StenoKeyCode stenoKeyCode);
+  void ProcessStenoKeyCode(StenoKeyCode stenoKeyCode,
+                           bool wasPreviousRawKeyCode);
 
   static void PressKey(KeyCode keyCode) { Key::Press(keyCode); }
   static void ReleaseKey(KeyCode keyCode) { Key::Release(keyCode); };

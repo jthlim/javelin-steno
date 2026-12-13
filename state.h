@@ -90,7 +90,7 @@ struct StenoState {
   struct SpaceBuffer {
     static SpaceBuffer instance;
 
-    static const size_t MAXIMUM_COUNT = 32;
+    static const size_t MAXIMUM_COUNT = 16;
     const char *data[MAXIMUM_COUNT];
 
     size_t GetOrCreateIndex(const char *space);

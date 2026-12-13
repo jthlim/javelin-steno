@@ -18,10 +18,25 @@ public:
     }
     return Read();
   }
-  void operator++() { p += DECODE_TABLE[*p]; }
+  Utf8Pointer &operator++() {
+    p += DECODE_TABLE[*p];
+    return *this;
+  }
   Utf8Pointer operator++(int) {
     Utf8Pointer snapshot(p);
     operator++();
+    return snapshot;
+  }
+
+  Utf8Pointer &operator--() {
+    while ((*--p & 0xc0) == 0x80) {
+    }
+
+    return *this;
+  }
+  Utf8Pointer operator--(int) {
+    Utf8Pointer snapshot(p);
+    operator--();
     return snapshot;
   }
 

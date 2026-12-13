@@ -93,6 +93,8 @@ public:
   }
 
   static void ExecuteScript(ButtonScriptId scriptId);
+  static void ExecuteScript(ButtonScriptId scriptId, const intptr_t *parameters,
+                            size_t parameterCount);
   static ButtonScriptManager &GetInstance() { return container.value; }
 
   static void CallScript_Binding(void *context, const char *commandLine);
@@ -108,7 +110,9 @@ public:
                                          const char *commandLine);
   static void RunScript_Binding(void *context, const char *commandLine);
   void AddConsoleCommands(Console &console);
-  static void PrintEventHistory() { container->script.PrintEventHistory(); }
+  static void PrintEventHistory_Binding() {
+    container->script.PrintEventHistory();
+  }
 
   uint32_t Crc() const { return isScriptValid ? script.Crc() : 0; }
 
@@ -121,6 +125,14 @@ public:
   CancelAllCombosForByteCode(const Interval<const uint8_t *> &byteCodeRange);
 
   uint32_t GetModifiers() const { return script.GetModifiers(); }
+
+  static intptr_t GetParameterValueForPointer(const void *p) {
+    return container->script.GetParameterValueForPointer(p);
+  }
+
+  static intptr_t GetStringOffset(const char *p) {
+    return container->script.GetStringOffset(p);
+  }
 
 private:
   ButtonScriptManager(const uint8_t *scriptByteCode);

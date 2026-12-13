@@ -111,12 +111,11 @@ size_t StenoStrokeHistory::GetStartingStroke(size_t maximumCount) const {
 size_t StenoStrokeHistory::GetStartingStrokeAfterUndo(size_t undoCount) const {
   const size_t count = GetCount();
   size_t definitionCount = 0;
-  size_t lastBoundary = 0;
-  for (size_t i = undoCount + 1; i < count; ++i) {
+  for (size_t i = undoCount + 1; i <= count; ++i) {
     const StenoState state = Back(i).state;
     if (state.IsDefinitionStart()) {
-      lastBoundary = count - i;
-      if (!state.isSuffix &&
+      if (!state.isSuffix && !state.isHistoryExtending &&
+          !state.requestsHistoryExtending &&
           state.lookupType != SegmentLookupType::HISTORY_MODIFIED) {
 
         // 3 segments to handle 99.999% of cases:
@@ -127,12 +126,12 @@ size_t StenoStrokeHistory::GetStartingStrokeAfterUndo(size_t undoCount) const {
         // If there are no stroke history modifying functions, then this would
         // only need a definitionCount threshold of 1.
         if (++definitionCount >= 3) {
-          return lastBoundary;
+          return count - i;
         }
       }
     }
   }
-  return lastBoundary;
+  return 0;
 }
 
 size_t StenoStrokeHistory::GetIndexOfWordStart(size_t index) const {

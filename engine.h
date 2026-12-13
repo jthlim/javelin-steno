@@ -83,6 +83,9 @@ public:
   char *ConvertText(StenoSegmentList &segments, size_t startingOffset,
                     size_t startingStrokeId);
 
+  static void PrintSpacePosition_Binding();
+  static void PrintStrokeCount_Binding();
+
 private:
   static constexpr size_t PAPER_TAPE_SUGGESTION_SEGMENT_LIMIT = 8;
 
@@ -179,8 +182,16 @@ private:
                                        const ConversionBuffer &longerBuffer,
                                        const StenoSegmentList &longerSegments);
   void ConvertText(StenoKeyCodeBuffer &keyCodeBuffer,
-                   StenoSegmentList &segments, size_t startingOffset,
-                   size_t startingStrokeId, bool executeSideEffects);
+                   const StenoSegmentList &segments, size_t startingOffset,
+                   size_t startingStrokeId, bool executeSideEffects,
+                   bool placeSpaceAfter);
+
+  void ConvertText(StenoKeyCodeBuffer &keyCodeBuffer,
+                   const StenoSegmentList &segments, size_t startingOffset,
+                   size_t startingStrokeId, bool executeSideEffects) {
+    ConvertText(keyCodeBuffer, segments, startingOffset, startingStrokeId,
+                executeSideEffects, placeSpaceAfter);
+  }
 
   void DumpKeyCodeBufferElements() const;
 
@@ -188,11 +199,9 @@ private:
                       const StenoSegmentList &previousSegments,
                       const StenoSegmentList &nextSegments) const;
   void PrintPaperTapeUndo(size_t undoCount) const;
-  void PrintSuggestions(const StenoSegmentList &previousSegments,
-                        const StenoSegmentList &nextSegments,
+  void PrintSuggestions(const StenoSegmentList &nextSegments,
                         size_t nextStartStrokeId);
-  void PrintFingerSpellingSuggestions(const StenoSegmentList &previousSegments,
-                                      const StenoSegmentList &nextSegments);
+  void PrintFingerSpellingSuggestions(const StenoSegmentList &nextSegments);
   void PrintSuggestion(const char *p, size_t arrowPrefixCount,
                        size_t strokeThreshold) const;
   char *PrintSegmentSuggestion(size_t startSegmentIndex, size_t startStrokeId,

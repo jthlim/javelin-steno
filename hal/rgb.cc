@@ -8,13 +8,23 @@
 //---------------------------------------------------------------------------
 
 void Rgb::SetRgb_Binding(void *context, const char *commandLine) {
-  int startRgbId;
-  static constexpr const char *errors[] = {
-      "ERR Missing parameters\n\n",
-      "ERR Missing parameters\n\n",
-      "ERR Missing parameters\n\n",
+  static constexpr ParseCommandLineInfo info[] = {
+      {
+          .allowNegative = false,
+          .errorMessage = "ERR Missing parameters\n\n",
+      },
+      {
+          .allowNegative = false,
+          .errorMessage = "ERR Missing parameters\n\n",
+      },
+      {
+          .allowNegative = false,
+          .errorMessage = "ERR Missing parameters\n\n",
+      },
   };
-  const char *p = Str::ParseCommandLine(&startRgbId, commandLine, 1, errors);
+
+  int startRgbId;
+  const char *p = Str::ParseCommandLine(&startRgbId, commandLine, info, 1);
   if (!p) {
     return;
   }
@@ -26,7 +36,7 @@ void Rgb::SetRgb_Binding(void *context, const char *commandLine) {
   }
 
   int values[3];
-  if (!Str::ParseCommandLine(values, p, 3, errors)) {
+  if (!Str::ParseCommandLine(values, p, info, 3)) {
     return;
   }
 

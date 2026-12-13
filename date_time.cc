@@ -190,10 +190,10 @@ void DateTime::Printf(IWriter &output, const char *format) const {
       case '\0':
         return;
       case 'a':
-        output.WriteString(SHORT_DAY_NAMES[dayOfWeek]);
+        output.WriteString(SHORT_DAY_NAMES[Clamp(dayOfWeek, 0, 6)]);
         break;
       case 'A':
-        output.WriteString(LONG_DAY_NAMES[dayOfWeek]);
+        output.WriteString(LONG_DAY_NAMES[Clamp(dayOfWeek, 0, 6)]);
         break;
       case 'w':
         output.Printf("%d", dayOfWeek);
@@ -205,10 +205,10 @@ void DateTime::Printf(IWriter &output, const char *format) const {
         output.Printf("%d", year);
         break;
       case 'b':
-        output.WriteString(SHORT_MONTH_NAMES[month - 1]);
+        output.WriteString(SHORT_MONTH_NAMES[Clamp(month - 1, 0, 11)]);
         break;
       case 'B':
-        output.WriteString(LONG_MONTH_NAMES[month - 1]);
+        output.WriteString(LONG_MONTH_NAMES[Clamp(month - 1, 0, 11)]);
         break;
       case 'm':
         output.Printf("%02d", month);

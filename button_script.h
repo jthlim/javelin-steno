@@ -42,6 +42,9 @@ enum class ButtonScriptId : int {
   LOCATION_ADVERTISING_UPDATE,
   RTC_UPDATE,
 
+  REPORT_RECEIVED, // Dongle only. Parameters: interface, report, data, length
+  SCRIPT_EVENT_RECEIVED, // Dongle only. Parameters: eventString
+
   COUNT,
 };
 
@@ -67,6 +70,8 @@ public:
                              uint32_t scriptTime);
 
   void ExecuteScriptId(ButtonScriptId scriptId, uint32_t scriptTime);
+  void ExecuteScriptId(ButtonScriptId scriptId, uint32_t scriptTime,
+                       const intptr_t *parameters, size_t parameterCount);
 
   void PressButton(size_t keyIndex, uint32_t scriptTime) {
     ++pressCount;
@@ -178,7 +183,7 @@ private:
   uint32_t releaseCount;
   uint32_t scriptTime;
   StenoKeyState stenoState;
-  const char *eventHistory[EVENT_HISTORY_COUNT];
+  char *eventHistory[EVENT_HISTORY_COUNT];
   ScriptCallback scriptCallbacks[(size_t)ButtonScriptId::COUNT];
   ButtonState buttonState;
   BitField<256> keyState;
@@ -202,7 +207,9 @@ private:
   void OnStenoKeyReleased();
   void CancelStenoKeys(StenoKeyState state);
   void CancelAllStenoKeys();
-  bool ProcessScanCode(int scanCode, ScanCodeAction action);
+  bool ProcessScanCode(uint32_t scanCode, ScanCodeAction action);
+  bool DefaultIsScanCodePressed(uint32_t scanCode);
+  bool IsScanCodePressed(uint32_t scanCode);
   void ReleaseAll();
 
   void SendText(const uint8_t *text);

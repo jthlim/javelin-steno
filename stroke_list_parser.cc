@@ -19,10 +19,10 @@ bool StrokeListParser::Parse(const char *p) {
 
     char *text = Str::DupN(start, p - start);
     StenoStroke &stroke = Add();
-    stroke.Set(text);
+    const bool ok = stroke.Set(text);
     free(text);
 
-    if (stroke.IsEmpty()) {
+    if (!ok) {
       failureOrEnd = start;
       return false;
     }

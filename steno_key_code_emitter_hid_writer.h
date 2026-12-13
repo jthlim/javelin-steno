@@ -8,8 +8,8 @@
 
 class StenoKeyCodeEmitter::HidWriter final : public IWriter {
 public:
-  HidWriter() {}
-  ~HidWriter() { context.ReleaseModifiers(context.modifiers); }
+  HidWriter();
+  ~HidWriter();
 
   virtual void Write(const char *data, size_t length);
 

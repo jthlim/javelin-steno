@@ -23,7 +23,7 @@ UnitTest::UnitTest(void (*function)(), const char *name, const char *filename,
   GetTests().push_back(this);
 }
 
-void UnitTest::main() {
+int UnitTest::main() {
   size_t passedCount = 0;
   size_t failedCount = 0;
   for (const UnitTest *test : GetTests()) {
@@ -41,12 +41,11 @@ void UnitTest::main() {
   }
   printf("\nFinished %zu tests, %zu passed, %zu failed\n",
          passedCount + failedCount, passedCount, failedCount);
+
+  return failedCount != 0;
 }
 
-[[gnu::weak]] int main(int argc, const char **argv) {
-  UnitTest::main();
-  return 0;
-}
+[[gnu::weak]] int main(int argc, const char **argv) { return UnitTest::main(); }
 
 //---------------------------------------------------------------------------
 

@@ -45,9 +45,12 @@ public:
 
 private:
   struct HashStats {
+    HashStats();
+
     size_t entries = 0;
     size_t totalProbes = 0;
     size_t maxProbe = 0;
+    uint16_t histogram[256];
 
     void Update(size_t runLength);
     void Update(const HashStats &stats);

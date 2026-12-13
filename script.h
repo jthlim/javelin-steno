@@ -39,6 +39,8 @@ public:
 
   void ExecuteScript(size_t offset);
   void ExecuteScript(const ScriptByteCode *byteCode, size_t offset);
+  void ExecuteScript(const ScriptByteCode *byteCode, size_t offset,
+                     const intptr_t *parameters, size_t parameterCount);
   void ExecuteScriptIndex(size_t index) {
     ExecuteScript(byteCode->scriptOffsets[index]);
   }
@@ -60,6 +62,13 @@ public:
   bool IsValid() const { return byteCode->IsValid(); }
 
   uint32_t Crc() const { return byteCode->Crc(); }
+
+  intptr_t GetParameterValueForPointer(const void *p) const {
+    return byteCode->GetDataOffset(p);
+  }
+  intptr_t GetStringOffset(const char *p) const {
+    return byteCode->GetStringOffset(p);
+  }
 
   intptr_t *GetStackTop() const { return stackTop; }
   void SetStackTop(intptr_t *p) { stackTop = p; }

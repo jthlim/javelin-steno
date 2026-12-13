@@ -23,11 +23,16 @@ size_t StenoFullHashMapEntryBlock::PopCount() const {
 
 //---------------------------------------------------------------------------
 
+StenoFullMapDictionary::HashStats::HashStats() { Mem::Clear(histogram); }
+
 void StenoFullMapDictionary::HashStats::Update(size_t runLength) {
-  entries += runLength;
-  totalProbes += runLength * (runLength + 1) / 2;
+  entries++;
+  totalProbes += runLength;
   if (runLength > maxProbe) {
     maxProbe = runLength;
+  }
+  if (runLength < sizeof(histogram) / sizeof(histogram[0])) {
+    histogram[runLength]++;
   }
 }
 
@@ -406,6 +411,10 @@ void StenoFullMapDictionary::PrintEntriesWithPrefix(
 
     context.Add(entry->strokes, strokeLength,
                 (const char *)(textBlock + entry->textOffset), this);
+
+    if (context.IsDone()) [[unlikely]] {
+      return;
+    }
   }
 }
 
@@ -479,13 +488,12 @@ void StenoFullMapDictionary::PrintInfo(int depth) const {
     for (size_t j = 0; j <= strokesDefinition.hashMapMask; ++j) {
       if (strokesDefinition.HasEntry(j)) {
         ++runLength;
-      } else {
         stats.Update(runLength);
+        overallStats.Update(stats);
+      } else {
         runLength = 0;
       }
     }
-    stats.Update(runLength);
-    overallStats.Update(stats);
 
     const int probesPerEntry = stats.totalProbes * 100 / stats.entries;
     Console::Printf("%s%zu strokes: %zu entries, %zu probes total, %d.%02d "
@@ -493,6 +501,24 @@ void StenoFullMapDictionary::PrintInfo(int depth) const {
                     Spaces(depth + 2), i, stats.entries, stats.totalProbes,
                     probesPerEntry / 100, probesPerEntry % 100, stats.maxProbe,
                     strokesDefinition.hashMapMask + 1);
+
+    size_t count = 0;
+    for (size_t i = 0; i < sizeof(stats.histogram) / sizeof(stats.histogram[0]);
+         ++i) {
+      if (stats.histogram[i]) {
+        if (count == 0)
+          Console::Printf("%s", Spaces(depth + 4));
+        Console::Printf("  %zu: %zu", i, stats.histogram[i]);
+        ++count;
+        if (count >= 8) {
+          Console::Printf("\n");
+          count = 0;
+        }
+      }
+    }
+    if (count > 0) {
+      Console::Printf("\n");
+    }
   }
 
   const int probesPerEntry =

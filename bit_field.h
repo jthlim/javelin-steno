@@ -43,11 +43,17 @@ private:
   static constexpr size_t BITS_PER_WORD = 8 * sizeof(size_t);
   static constexpr size_t WORD_COUNT = (N + BITS_PER_WORD - 1) / BITS_PER_WORD;
 
+  static_assert(N % sizeof(size_t) == 0);
+
 public:
-  bool IsSet(size_t n) const {
+  static size_t GetCount() { return N; }
+
+  bool Get(size_t n) const {
     return (data[n / BITS_PER_WORD] & (size_t(1) << n % BITS_PER_WORD)) != 0;
   }
-  bool IsClear(size_t n) const { return !IsSet(n); }
+
+  bool IsSet(size_t n) const { return Get(n); }
+  bool IsClear(size_t n) const { return !Get(n); }
 
   bool IsAnySet() const {
     size_t v = data[0];
@@ -178,8 +184,6 @@ public:
   }
   // Dummy response, as BitFieldIterator does not use this.
   friend const size_t end(const BitField &b) { return 0; }
-
-  static constexpr size_t BIT_COUNT = N;
 
 private:
   size_t data[WORD_COUNT];

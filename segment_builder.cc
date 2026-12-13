@@ -409,8 +409,8 @@ void StenoSegmentBuilder::ReevaluateSegments(BuildSegmentContext &context,
 }
 
 struct RetroSetValueParameters {
-  int index;
-  int wordCount;
+  uint32_t index;
+  uint32_t wordCount;
   const char *format;
 
   bool Parse(const char *command);
@@ -418,12 +418,12 @@ struct RetroSetValueParameters {
 
 bool RetroSetValueParameters::Parse(const char *command) {
   const char *p = command + Str::ConstLength("=set_value:");
-  p = Str::ParseInteger(&index, p);
+  p = Str::ParseInteger((int *)&index, p, false);
   if (!p || *p != ':') {
     return false;
   }
 
-  p = Str::ParseInteger(&wordCount, p + 1);
+  p = Str::ParseInteger((int *)&wordCount, p + 1, false);
   if (!p || wordCount == 0) {
     return false;
   }
@@ -461,7 +461,7 @@ void StenoSegmentBuilder::HandleRetroSetValue(BuildSegmentContext &context,
   // Only set the value if it is the last entry in the buffer.
   char *text = context.engine.ConvertText(
       context.segments, startingSegmentIndex, startingStrokeId);
-  const size_t backspaceCount = Str::Length(text);
+  const size_t backspaceCount = Utf8::Length(text);
   if (currentOffset + length == count) {
     // Store for later update.
     context.setValueIndex = parameters.index;
@@ -667,6 +667,8 @@ void StenoSegmentBuilder::CreateTransformString(BufferWriter &bufferWriter,
       }
 
       switch (c) {
+      case '\0':
+        return;
       case '%':
         bufferWriter.WriteByte('%');
         break;
@@ -675,7 +677,8 @@ void StenoSegmentBuilder::CreateTransformString(BufferWriter &bufferWriter,
         while (Unicode::IsAsciiDigit(*p)) {
           index = index * 10 + *p++ - '0';
         }
-        const char *value = context.engine.GetTemplateValue(index);
+
+        Utf8Pointer value(context.engine.GetTemplateValue(index));
 
         bool isStart = true;
         while (*value) {
@@ -720,21 +723,19 @@ void StenoSegmentBuilder::CreateTransformString(BufferWriter &bufferWriter,
               break;
             }
           } else {
-            char data[4];
-            Utf8Pointer output(data);
-            output.SetAndAdvance(c);
-            bufferWriter.Write(data, output.GetRawPointer() - data);
+            bufferWriter.WriteUtf8(c);
           }
         }
       } break;
       default:
         bufferWriter.WriteByte('%');
-        bufferWriter.WriteByte(c);
+        bufferWriter.WriteUtf8(c);
         break;
       }
       break;
+
     default:
-      bufferWriter.WriteByte(c);
+      bufferWriter.WriteUtf8(c);
       break;
     }
   }

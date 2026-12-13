@@ -1,4 +1,13 @@
 //---------------------------------------------------------------------------
+//
+// Assets are stored with a header that includes a hash table, followed by
+// a data region. This data region fills downwards.
+//
+// AssetDirectory
+// UnusedData
+// UsedData
+//
+//---------------------------------------------------------------------------
 
 #include "asset_manager.h"
 #include "base64.h"
@@ -139,6 +148,10 @@ size_t AssetManager::GetFreeSize() const {
 //---------------------------------------------------------------------------
 
 const char *AssetManager::AddAsset(const char *id, size_t size) {
+  if (directory == nullptr) {
+    return "No asset storage defined";
+  }
+
   if (!IsValid()) {
     ResetHeader();
   }
@@ -152,16 +165,24 @@ const char *AssetManager::AddAsset(const char *id, size_t size) {
     return "Asset name too long";
   }
 
+  if (size == 0) {
+    return "Asset has no data";
+  }
+
   // AssetEntry includes an extra 4 bytes so this padding is correct.
   const size_t paddedAssetEntryLength = (idLength + sizeof(AssetEntry)) & -4;
-  const size_t paddedDataSize = AlignUp(size, 4);
-
   const AssetEntry *existingEntry = directory->GetAsset(id);
   if (existingEntry != nullptr && size <= existingEntry->size) {
     Flash::instance.BeginWrite((uint8_t *)existingEntry);
   } else {
+    const size_t freeSize = GetFreeSize();
+    if (size > freeSize) {
+      return "Insufficient free space";
+    }
+
+    const size_t paddedDataSize = AlignUp(size, 4);
     const size_t totalSize = paddedAssetEntryLength + paddedDataSize;
-    if (totalSize > GetFreeSize()) {
+    if (totalSize > freeSize) {
       return "Insufficient free space";
     }
 
@@ -181,26 +202,6 @@ const char *AssetManager::AddAsset(const char *id, size_t size) {
   assetDataBytesRemaining = (uint32_t)size;
 
   return nullptr;
-}
-
-void AssetManager::BeginWrite(const uint8_t *address) {
-  Flash::instance.target = address;
-  Flash::instance.writeStart = address;
-
-  const size_t offsetIntoPage =
-      size_t(address) & (Flash::WRITE_DATA_BUFFER_SIZE - 1);
-  Mem::Fill(Flash::instance.buffer, offsetIntoPage);
-
-  const uint8_t *baseAddress =
-      AlignDown(address, Flash::WRITE_DATA_BUFFER_SIZE);
-
-  if (IsValid() &&
-      (uint8_t *)directory + sizeof(AssetDirectory) > baseAddress) {
-    const size_t copyBytes =
-        (uint8_t *)directory + sizeof(AssetDirectory) - baseAddress;
-    Mem::Copy(Flash::instance.buffer, baseAddress,
-              copyBytes & (Flash::WRITE_DATA_BUFFER_SIZE - 1));
-  }
 }
 
 void AssetManager::ResetHeader() {
@@ -268,16 +269,18 @@ bool AssetManager::Write(const uint8_t *data, size_t byteCount) {
 
 //---------------------------------------------------------------------------
 
-void AssetManager::PrintFreeSize() {
-  Console::Printf("0x%x\n\n", instance.GetFreeSize());
+void AssetManager::PrintFreeSize_Binding() {
+  Console::Printf("0x%x\n", instance.GetFreeSize());
 }
 
 void AssetManager::AddAsset_Binding(void *context, const char *commandLine) {
-  static constexpr const char *errors[] = {
-      "ERR Missing size\n\n",
+  static constexpr ParseCommandLineInfo info = {
+      .allowNegative = false,
+      .errorMessage = "ERR Missing size\n\n",
   };
-  int size;
-  const char *p = Str::ParseCommandLine(&size, commandLine, 1, errors);
+
+  unsigned int size;
+  const char *p = Str::ParseCommandLine((int *)&size, commandLine, &info, 1);
   if (!p) {
     return;
   }
@@ -326,6 +329,7 @@ void AssetManager::AssetData_Binding(void *context, const char *commandLine) {
   if (byteCount > instance->assetDataBytesRemaining) {
     Console::Printf("ERR Too much data\n\n");
     Flash::instance.target = nullptr;
+    Flash::instance.writeInProgress = false;
     return;
   }
 

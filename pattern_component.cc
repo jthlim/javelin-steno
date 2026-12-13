@@ -413,6 +413,29 @@ LiteralPatternComponent::LiteralPatternComponent(const char *text,
     char c = *text++;
     if (c == '\\') {
       c = *text++;
+      switch (c) {
+      case 'b':
+        c = '\b';
+        break;
+      case 'e':
+        c = '\e';
+        break;
+      case 'f':
+        c = '\f';
+        break;
+      case 'n':
+        c = '\n';
+        break;
+      case 'r':
+        c = '\r';
+        break;
+      case 't':
+        c = '\t';
+        break;
+      case 'v':
+        c = '\v';
+        break;
+      }
     }
     *p++ = c;
   }

@@ -26,6 +26,7 @@ public:
   Queue() : head(nullptr), tail(&head) {}
 
   void AddEntry(QueueEntry<T> *entry) {
+    entry->next = nullptr;
     *tail = entry;
     tail = &entry->next;
   }

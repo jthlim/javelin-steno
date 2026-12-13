@@ -35,7 +35,14 @@ public:
 #if JAVELIN_SPLIT
   static void SetConsoleModeBinding(void *context, const char *commandLine);
   static void AddConsoleCommands(Console &console);
-  static void OnConsoleModeChanged();
+#endif
+
+#if JAVELIN_SPLIT
+  static bool IsPassthroughEnabled() {
+    return instance.passthroughConsoleToMaster;
+  }
+#else
+  static bool IsPassthroughEnabled() { return false; }
 #endif
 
 private:
@@ -49,15 +56,15 @@ private:
   };
 
 #if JAVELIN_SPLIT
-  struct ConsoleInputBufferData final : public Queue<EntryData>,
+  struct Data final : public Queue<EntryData>,
 #if JAVELIN_SPLIT_IS_MASTER
-                                        public SplitRxHandler
+                      public SplitRxHandler
 #else
-                                        public SplitTxHandler
+                      public SplitTxHandler
 #endif
   {
 #else
-  struct ConsoleInputBufferData : public Queue<EntryData> {
+  struct Data : public Queue<EntryData> {
 #endif
     void Add(const uint8_t *data, size_t length, ConnectionId connectionId,
              uint16_t connectionHandle = 0);
@@ -77,13 +84,13 @@ private:
     void OnDataReceived(const void *data, size_t length) final;
 #else
     void UpdateBuffer(TxBuffer &buffer) final;
-    void OnTransmitConnectionReset() final { isConnected = false; }
-    void OnTransmitConnected() final { isConnected = true; }
+    void OnTransmitConnectionReset() final;
+    void OnTransmitConnected() final;
 #endif
 #endif
   };
 
-  static ConsoleInputBufferData instance;
+  static Data instance;
 };
 
 //---------------------------------------------------------------------------

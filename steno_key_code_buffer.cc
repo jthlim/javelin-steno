@@ -111,6 +111,9 @@ void StenoKeyCodeBuffer::AppendTextNoCaseModeOverride(const char *p,
         case 't':
           c = '\t';
           break;
+        case 'v':
+          c = '\v';
+          break;
 
         case 'x': {
           const int x = Str::ParseHexDigits(utf8p.GetRawPointer(), 2);
@@ -212,10 +215,12 @@ void StenoKeyCodeBuffer::ProcessCommand(const char *p, const char *pEnd) {
     if (pEnd[-1] == '^') {
       // Infix.
       AppendText(p, pEnd - 1, state.caseMode);
-      state.caseMode = caseMode != UNSPECIFIED_CASE_MODE
-                           ? caseMode
-                           : state.GetPrefixNextWordCaseMode();
-      state.overrideCaseMode = state.GetPrefixNextWordOverrideCaseMode();
+      if (caseMode != UNSPECIFIED_CASE_MODE) {
+        state.caseMode = caseMode;
+      } else {
+        state.caseMode = state.GetPrefixNextWordCaseMode();
+        state.overrideCaseMode = state.GetPrefixNextWordOverrideCaseMode();
+      }
       state.joinNext = true;
       return;
     }
@@ -243,10 +248,12 @@ void StenoKeyCodeBuffer::ProcessCommand(const char *p, const char *pEnd) {
       AppendText(state.GetSpace(), state.spaceLength, StenoCaseMode::NORMAL);
     }
     AppendText(p, pEnd - 1, state.caseMode);
-    state.caseMode = caseMode != UNSPECIFIED_CASE_MODE
-                         ? caseMode
-                         : state.GetPrefixNextWordCaseMode();
-    state.overrideCaseMode = state.GetPrefixNextWordOverrideCaseMode();
+    if (caseMode != UNSPECIFIED_CASE_MODE) {
+      state.caseMode = caseMode;
+    } else {
+      state.caseMode = state.GetPrefixNextWordCaseMode();
+      state.overrideCaseMode = state.GetPrefixNextWordOverrideCaseMode();
+    }
     state.isGlue = false;
     state.joinNext = true;
     return;
@@ -422,7 +429,15 @@ void StenoKeyCodeBuffer::AppendSpace() {
 void StenoKeyCodeBuffer::ProcessOrthographicSuffix(const char *text,
                                                    size_t length) {
   char orthographicScratchPad[32];
-  char *suffix = Str::DupN(text, length);
+  char suffixScratchPad[32];
+  char *suffix;
+  if (length < 32) {
+    memcpy(suffixScratchPad, text, length);
+    suffixScratchPad[length] = '\0';
+    suffix = suffixScratchPad;
+  } else {
+    suffix = Str::DupN(text, length);
+  }
 
   StenoKeyCode *start = currentOutput;
   size_t byteCount = 1; // Need one byte for terminating null.
@@ -469,7 +484,10 @@ void StenoKeyCodeBuffer::ProcessOrthographicSuffix(const char *text,
   state.caseMode = state.GetNextWordCaseMode();
 
   free(word);
-  free(suffix);
+
+  if (suffix != suffixScratchPad) {
+    free(suffix);
+  }
 }
 
 //---------------------------------------------------------------------------
@@ -541,7 +559,7 @@ bool StenoKeyCodeBuffer::ProcessKeyPresses(const char *p, const char *end) {
           StenoKeyPressToken::Type::OPEN_PAREN) {
         keyPressStack.Add(keyCode);
         tokenizer.GetNext();
-      } else {
+      } else if (keyCode != 0) {
         *currentOutput++ = StenoKeyCode::CreateRawKeyCodeRelease(keyCode);
       }
     } break;

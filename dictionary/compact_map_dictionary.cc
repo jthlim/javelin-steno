@@ -317,6 +317,10 @@ void StenoCompactMapDictionary::PrintEntriesWithPrefix(
 
     context.Add(strokeBuffer, strokeLength,
                 (const char *)(textBlock + entry->textOffset.ToUint32()), this);
+
+    if (context.IsDone()) {
+      return;
+    }
   }
 }
 

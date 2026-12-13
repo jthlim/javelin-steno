@@ -14,7 +14,7 @@ struct ScriptStorageData {
   uint8_t data[0];
 
   size_t GetEffectiveLength() const;
-  static void HandleGetScriptStorageParameter();
+  static void PrintScriptStorage_Binding();
 };
 
 //---------------------------------------------------------------------------

@@ -62,10 +62,13 @@ void SplitUsbStatus::UpdateBuffer(TxBuffer &buffer) {
   if (!dirty) [[likely]] {
     return;
   }
-  dirty = false;
 
-  buffer.Add(SplitHandlerId::USB_STATUS, &GetLocalUsbStatus(),
-             sizeof(UsbStatus));
+  if (!buffer.Add(SplitHandlerId::USB_STATUS, &GetLocalUsbStatus(),
+                  sizeof(UsbStatus))) {
+    return;
+  }
+
+  dirty = false;
 }
 
 void SplitUsbStatus::OnDataReceived(const void *data, size_t length) {

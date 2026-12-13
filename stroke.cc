@@ -122,16 +122,23 @@ void StenoStroke::SetLanguage(const SizedList<StrokeKey> &keys) {
 
 //---------------------------------------------------------------------------
 
-void StenoStroke::Set(const char *string) {
+bool StenoStroke::Set(const char *string) {
+  Utf8Pointer p(string);
+  uint32_t c = *p;
+
   uint32_t value = 0;
   for (const StrokeKey &display : parser) {
-    if (display.c == *string) {
+    if (c == 0) {
+      break;
+    }
+    if (display.c == c) {
       value |= display.mask;
-      ++string;
+      c = *++p;
     }
   }
 
   keyState = value;
+  return c == '\0';
 }
 
 char *StenoStroke::ToString(char *buffer) const {

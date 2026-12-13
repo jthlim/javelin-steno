@@ -37,6 +37,8 @@ A value could be:
   - Anonymous function with parameters: `@(a, b) { <instructions> }`
   - Anonymous function with return value: `@var { <instructions> }`
   - Anonymous function with parameters and return value: `@(a, b) var { <instructions> }`
+  - Anonymous function with multiple return values: `@() a, b { <instructions> }`,
+    `@(a, b) x, y { <instructions> }`, or `@var, var { <instructions> }`
   - The programmer will need to ensure pointers to functions are called
     with the right number of parameters, and that return values are used;
     no checks are provided by the compiler.
@@ -67,8 +69,26 @@ determinable at the point of declaration.
 - `var varName = <expr>;`
 - `var varName[<SIZE>];`
 - `final varName = <expr>;`
+- `var a, b = <expr1>, <expr2>;`
+- `final a, b = <multiReturnFunc()>;`
 
 Array sizes must be constant at the point of declaration.
+
+Multiple variables can be assigned in a single statement. All right-hand side
+expressions are evaluated before any assignments occur, allowing swaps without
+a temporary variable:
+
+```go
+  x, y = y, x;
+  a, b, c = threeReturnValues();
+```
+
+Use `_` to discard unwanted values:
+
+```go
+  first, _ = twoResultFunction();
+  var _, second = twoResultFunction();
+```
 
 Variables can be declared at global or local scope.
 
@@ -87,12 +107,47 @@ Variables can be declared at global or local scope.
 
 - `func funcName(params) { ... }`
 - `func funcWithReturnValueName(params) var { ... }`
+- `func funcWithNamedReturn(params) result { ... }`
+- `func funcWithMultipleReturns(params) success, value { ... }`
+
+Return values are specified after the parameter list as a comma-separated list
+of `var` or descriptive identifiers (identifiers are for readability and do not
+declare local variables).
 
 Example:
 
 ```go
   func isValid(x, y) var {
     return x != 10 && x != 20 && x != y;
+  }
+
+  func parse(x) success, value {
+    if (x < 0) {
+      return 0, 0;
+    }
+    return 1, x * 2;
+  }
+```
+
+When a function returns multiple values, all returned values must be used —
+ignoring them or assigning them to the wrong number of variables is a compile
+error. Unwanted values must be explicitly discarded with `_`:
+
+```go
+  var ok, val = parse(10);
+  var okOnly, _ = parse(10);
+```
+
+A function returning multiple values can also be passed directly as arguments
+to another function or returned from another function, as long as the total
+number of values matches:
+
+```go
+  // Passes the 2 return values of parse(x) followed by 0 as 3 parameters.
+  threeParameterFunction(parse(x), 0);
+
+  func parseWithExtra(x) success, value, extra {
+    return parse(x), 0;
   }
 ```
 
@@ -487,7 +542,7 @@ const SK_X14 = 51;
 const SK_X15 = 52;
 const SK_X16 = 53;
 const SK_X17 = 54;
-const SK_X18 = 54;
+const SK_X18 = 55;
 const SK_X19 = 56;
 const SK_X20 = 57;
 const SK_X21 = 58;

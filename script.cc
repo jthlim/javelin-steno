@@ -30,6 +30,20 @@ void Script::ExecuteScript(const ScriptByteCode *byteCode, size_t offset) {
   assert(stackTop == start);
 }
 
+void Script::ExecuteScript(const ScriptByteCode *byteCode, size_t offset,
+                           const intptr_t *parameters, size_t parameterCount) {
+  if (offset == 0) {
+    return;
+  }
+
+  intptr_t *const start = stackTop;
+  for (size_t i = 0; i < parameterCount; ++i) {
+    Push(parameters[i]);
+  }
+  Run(offset, byteCode);
+  assert(stackTop == start);
+}
+
 void Script::ExecuteScript(size_t offset, const intptr_t *parameters,
                            size_t parameterCount) {
   if (offset == 0) {
@@ -187,7 +201,7 @@ private:
 #define CONTINUE goto next;
 
 next:
-  uint32_t c = p.ReadU8();
+  const uint32_t c = p.ReadU8();
 
   switch (c) {
   case BC::PUSH_CONSTANT_START... BC::PUSH_CONSTANT_END:
@@ -203,6 +217,9 @@ next:
   }
   case BC::PUSH_BYTES_2S:
     stack.Push(p.ReadS16());
+    CONTINUE;
+  case BC::PUSH_BYTES_2U:
+    stack.Push(p.ReadU16());
     CONTINUE;
   case BC::PUSH_BYTES_3S:
     stack.Push(p.ReadS24());
@@ -339,7 +356,7 @@ next:
     CONTINUE;
   case BC::OPERATOR_START + (int)OP::READ_WORD_INDEX:
     stack.BinaryOp([=](intptr_t offset, intptr_t index) {
-      const intptr_t *data = (const intptr_t *)(byteCode + offset);
+      const uint32_t *data = (const uint32_t *)(byteCode + offset);
       return data[index];
     });
     CONTINUE;
@@ -416,16 +433,16 @@ next:
     CONTINUE;
   }
   case BC::CALL_VALUE: {
-    const size_t offset = stack.Pop();
+    const size_t offset = uint16_t(stack.Pop());
     if (offset != 0) {
       stack.WriteBack(*this);
-      Run(offset);
+      Run(offset, bc);
       stack.Load(*this);
     }
     CONTINUE;
   }
   case BC::JUMP_VALUE: {
-    const size_t offset = stack.Pop();
+    const size_t offset = uint16_t(stack.Pop());
     if (offset == 0) {
       stackTop = base;
       return;

@@ -22,6 +22,7 @@ public:
 
   void Dump(const void *data, size_t length);
 
+  void WriteUtf8(uint32_t c);
   void WriteString(const char *s);
   void WriteBase64(const void *data, size_t length);
   void WriteIntList(const int32_t *data, size_t count);

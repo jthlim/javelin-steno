@@ -28,8 +28,8 @@ int WpmTracker::GetWpm(int seconds) {
   const uint32_t now = Clock::GetMilliseconds() / 1000;
   UpdateToNow(now);
 
-  if (seconds > NUMBER_OF_SECONDS) {
-    seconds = NUMBER_OF_SECONDS;
+  if (seconds >= NUMBER_OF_SECONDS) {
+    seconds = NUMBER_OF_SECONDS - 1;
   }
 
   int tally = 0;

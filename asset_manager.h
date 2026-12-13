@@ -52,7 +52,7 @@ public:
 
   size_t GetFreeSize() const;
 
-  static void PrintFreeSize();
+  static void PrintFreeSize_Binding();
 
 private:
   bool IsValid() const;
@@ -66,8 +66,6 @@ private:
 
   // Returns error message, or nullptr if successful.
   const char *AddAsset(const char *id, size_t size);
-
-  void BeginWrite(const uint8_t *address);
   bool Write(const uint8_t *data, size_t byteCount);
   void ResetHeader();
   void WriteHeader();

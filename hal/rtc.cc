@@ -40,13 +40,13 @@ void RTC::DefaultSetDateTime(const DateTime &dateTime) {
   ButtonScriptManager::ExecuteScript(ButtonScriptId::RTC_UPDATE);
 }
 
-void RTC::GetDateTimeValid_Binding() {
-  Console::Printf("%d\n\n", HasValidDateTime());
+void RTC::PrintDateTimeValid_Binding() {
+  Console::Printf("%d\n", HasValidDateTime());
 }
 
-void RTC::GetDateTime_Binding() {
+void RTC::PrintDateTime_Binding() {
   const DateTime dateTime = GetDateTime();
-  dateTime.Printf(*ConsoleWriter::GetActiveWriter(), "%Y-%m-%d %H:%M:%S\n\n");
+  dateTime.Printf(*ConsoleWriter::GetActiveWriter(), "%Y-%m-%d %H:%M:%S\n");
 }
 
 void RTC::SetDateTime_Binding(void *context, const char *commandLine) {

@@ -148,6 +148,10 @@ private:
                     const List<char *> &parameters);
   bool CountHandler(void (StenoKeyCodeBuffer::*handler)(int, int),
                     const List<char *> &parameters);
+
+  size_t GetRemainingSpace() const {
+    return buffer + BUFFER_SIZE - currentOutput;
+  }
 };
 
 //---------------------------------------------------------------------------

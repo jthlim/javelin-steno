@@ -19,8 +19,8 @@ public:
   static DateTime DefaultGetDateTime();
   static void DefaultSetDateTime(const DateTime &dateTime);
 
-  static void GetDateTimeValid_Binding();
-  static void GetDateTime_Binding();
+  static void PrintDateTimeValid_Binding();
+  static void PrintDateTime_Binding();
 
   static void AddConsoleCommands(Console &console);
   static uint32_t GetMillisecondsSinceLastSet();

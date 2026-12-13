@@ -9,19 +9,19 @@
 
 //---------------------------------------------------------------------------
 
-void ScriptStorageData::HandleGetScriptStorageParameter() {
+void ScriptStorageData::PrintScriptStorage_Binding() {
 #if JAVELIN_USE_SCRIPT_STORAGE
   const ExternalFlashSentry sentry;
   const uint32_t scriptCrc = ButtonScriptManager::GetInstance().Crc();
   if (scriptCrc != SCRIPT_STORAGE_ADDRESS->expectedScriptCrc) {
-    Console::Printf("ERR No matching storage\n\n");
+    Console::Printf("ERR No matching storage\n");
     return;
   }
 
-  Console::Printf("%D\n\n", SCRIPT_STORAGE_ADDRESS->data,
+  Console::Printf("%D\n", SCRIPT_STORAGE_ADDRESS->data,
                   SCRIPT_STORAGE_ADDRESS->length);
 #else
-  Console::Printf("ERR No script storage\n\n");
+  Console::Printf("ERR No script storage\n");
 #endif
 }
 

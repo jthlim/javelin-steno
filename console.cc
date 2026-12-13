@@ -3,6 +3,7 @@
 #include "console.h"
 #include "bit_field.h"
 #include "button_script_manager.h"
+#include "console_input_buffer.h"
 #include "str.h"
 #include "unicode.h"
 #include <assert.h>
@@ -50,7 +51,7 @@ void ConsoleWriter::Pop() {
 //---------------------------------------------------------------------------
 
 int Console::ChannelHistory::AllocateId() {
-  BitField<100> used = {};
+  BitField<128> used = {};
   for (const uint8_t h : history) {
     used.Set(h);
   }
@@ -352,6 +353,17 @@ bool Console::RunCommand(const char *command, IWriter &writer) {
 }
 
 void Console::SendOk() { Write("OK\n\n", 4); }
+
+void Console::SendReinitialize() {
+  if (!ConsoleInputBuffer::IsPassthroughEnabled()) {
+    return;
+  }
+  ConsoleWriter::SetConnection(ConnectionId::ACTIVE, 0);
+  ConsoleWriter::Push(&ConsoleWriter::instance);
+  Console::Printf("EV e: r\n\n");
+  Console::Flush();
+  ConsoleWriter::Pop();
+}
 
 // Used to flush the output buffer and ensure a stable connection.
 void Console::HelloCommand(void *context, const char *line) {

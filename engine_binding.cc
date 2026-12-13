@@ -173,11 +173,13 @@ void StenoEngine::Lookup_Binding(void *context, const char *commandLine) {
 }
 
 void StenoEngine::LookupPrefix_Binding(void *context, const char *commandLine) {
-  int count;
-  static constexpr const char *errors[] = {
-      "ERR No count specified\n\n",
+  static constexpr ParseCommandLineInfo info = {
+      .allowNegative = false,
+      .errorMessage = "ERR No count specified\n\n",
   };
-  const char *p = Str::ParseCommandLine(&count, commandLine, 1, errors);
+
+  unsigned int count;
+  const char *p = Str::ParseCommandLine((int *)&count, commandLine, &info, 1);
   if (!p) {
     return;
   }
@@ -222,7 +224,7 @@ void StenoEngine::LookupStroke_Binding(void *context, const char *commandLine) {
     }
     bool isFirstTime = true;
     for (const StenoDictionary *dictionary : dictionaries) {
-      const StenoDictionaryLookupResult result =
+      StenoDictionaryLookupResult result =
           dictionary->Lookup(parser.GetData(), parser.GetCount());
 
       const char *format = ",{t: %Y,d: %Y%s}";
@@ -231,6 +233,7 @@ void StenoEngine::LookupStroke_Binding(void *context, const char *commandLine) {
                       dictionary->CanRemove() ? ",r: 1" : "");
 
       isFirstTime = false;
+      result.Destroy();
     }
     if (dictionaries.GetCount() != 1) {
       Console::Printf("]\n\n");
@@ -356,7 +359,7 @@ void StenoEngine::ListTemplateValues_Binding(void *context,
       continue;
     }
     if (emptyCount) {
-      Console::Printf(",%d" + isFirst, emptyCount);
+      Console::Printf(",%zu" + isFirst, emptyCount);
       emptyCount = 0;
       isFirst = false;
     }
@@ -364,7 +367,7 @@ void StenoEngine::ListTemplateValues_Binding(void *context,
     isFirst = false;
   }
   if (emptyCount) {
-    Console::Printf(",%d" + isFirst, emptyCount);
+    Console::Printf(",%zu" + isFirst, emptyCount);
   }
   Console::Printf("]\n\n");
 }
@@ -372,11 +375,13 @@ void StenoEngine::ListTemplateValues_Binding(void *context,
 
 void StenoEngine::SetTemplateValue_Binding(void *context,
                                            const char *commandLine) {
-  unsigned int index;
-  static constexpr const char *errors[] = {
-      "ERR Missing template index\n\n",
+  static constexpr ParseCommandLineInfo info = {
+      .allowNegative = false,
+      .errorMessage = "ERR Missing template index\n\n",
   };
-  const char *p = Str::ParseCommandLine((int *)&index, commandLine, 1, errors);
+
+  unsigned int index;
+  const char *p = Str::ParseCommandLine((int *)&index, commandLine, &info, 1);
   if (!p) {
     return;
   }
@@ -433,6 +438,18 @@ void StenoEngine::AddConsoleCommands(Console &console) {
                           StenoEngine::ListTemplateValues_Binding, this);
   console.RegisterCommand("set_template_value", "Sets template value",
                           StenoEngine::SetTemplateValue_Binding, this);
+}
+
+//---------------------------------------------------------------------------
+// Dynamic parameter bindings
+//---------------------------------------------------------------------------
+
+void StenoEngine::PrintSpacePosition_Binding() {
+  Console::Printf("%s\n", GetInstance().IsSpaceAfter() ? "after" : "before");
+}
+
+void StenoEngine::PrintStrokeCount_Binding() {
+  Console::Printf("%zu\n", GetInstance().GetStrokeCount());
 }
 
 //---------------------------------------------------------------------------

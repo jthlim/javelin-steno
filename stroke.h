@@ -123,7 +123,7 @@ public:
 
   constexpr StenoStroke(uint32_t keyState) : keyState(keyState) {}
 
-  void Set(const char *string);
+  bool Set(const char *string);
   template <size_t N> StenoStroke(const char (&s)[N]) { Set(s); }
 
   bool IsEmpty() const { return keyState == 0; }

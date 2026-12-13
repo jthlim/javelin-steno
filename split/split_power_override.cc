@@ -18,9 +18,12 @@ void SplitPowerOverride::UpdateBuffer(TxBuffer &buffer) {
   if (!dirty) [[likely]] {
     return;
   }
-  dirty = false;
 
-  buffer.Add(SplitHandlerId::POWER_OVERRIDE, &data, sizeof(data));
+  if (!buffer.Add(SplitHandlerId::POWER_OVERRIDE, &data, sizeof(data))) {
+    return;
+  }
+
+  dirty = false;
 }
 
 #else

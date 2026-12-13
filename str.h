@@ -6,6 +6,11 @@
 
 //---------------------------------------------------------------------------
 
+struct ParseCommandLineInfo {
+  bool allowNegative;
+  const char *errorMessage;
+};
+
 class Str {
 public:
   static bool IsFingerSpellingCommand(const char *p);
@@ -98,8 +103,8 @@ public:
   static int ParseHexDigits(const char *p, size_t n);
 
   static const char *ParseCommandLine(int *results, const char *commandLine,
-                                      size_t count,
-                                      const char *const *errorMessages);
+                                      const ParseCommandLineInfo *info,
+                                      size_t count);
 
   // Returns nullptr if there's no word character.
   // p can be null.

@@ -40,18 +40,6 @@ public:
 
 private:
   uint32_t mask = 0;
-
-  static void Update(int c, uint32_t &mask) {
-#if JAVELIN_CPU_CORTEX_M0 || JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
-    // On arm, shifting by more than the width results in 0.
-    mask |= ~(1 << (c - 'a'));
-#else
-    // On x86, shifting only uses the lowest bits.
-    if ('a' <= c && c <= 'z') {
-      mask |= ~(1 << (c - 'a'));
-    }
-#endif
-  }
 };
 
 //---------------------------------------------------------------------------

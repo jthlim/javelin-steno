@@ -50,8 +50,8 @@ public:
 
   static void AddConsoleCommands(Console &console);
 
-  static void ListHostLayouts();
-  static void GetHostLayout();
+  static void PrintAvailableHostLayouts_Binding();
+  static void PrintHostLayout_Binding();
 
 private:
   StaticList<const HostLayout *> layouts;
