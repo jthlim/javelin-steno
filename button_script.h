@@ -42,8 +42,9 @@ enum class ButtonScriptId : int {
   LOCATION_ADVERTISING_UPDATE,
   RTC_UPDATE,
 
-  REPORT_RECEIVED, // Dongle only. Parameters: interface, report, data, length
-  SCRIPT_EVENT_RECEIVED, // Dongle only. Parameters: eventString
+  REPORT_RECEIVED,  // Dongle only. Parameters: interface, report, data, length
+  SCRIPT_EVENT,     // Dongle only. Parameters: eventString
+  PAPER_TAPE_EVENT, // Parameters: outline, definition, undoCount
 
   COUNT,
 };
@@ -69,6 +70,10 @@ public:
   void ExecuteScriptCallback(const ScriptByteCode *byteCode, size_t offset,
                              uint32_t scriptTime);
 
+  bool HasScript(ButtonScriptId scriptId) const {
+    return scriptId < ButtonScriptId::COUNT &&
+           scriptCallbacks[(size_t)scriptId].offset != 0;
+  }
   void ExecuteScriptId(ButtonScriptId scriptId, uint32_t scriptTime);
   void ExecuteScriptId(ButtonScriptId scriptId, uint32_t scriptTime,
                        const intptr_t *parameters, size_t parameterCount);

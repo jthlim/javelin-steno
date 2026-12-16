@@ -91,6 +91,8 @@ void Connection::SetPreferredConnection(ConnectionId first, ConnectionId second,
   preferredConnections[0] = first;
   preferredConnections[1] = second;
   preferredConnections[2] = third;
+
+  UpdateKeyboardProtocol();
 }
 
 bool Connection::IsPairConnected(PairConnectionId pairConnectionId) {
@@ -115,6 +117,35 @@ PairConnectionId Connection::GetActivePairConnection() {
   return PairConnectionId::NONE;
 }
 
+void Connection::UpdateKeyboardProtocol() {
+  switch (GetActiveConnection()) {
+  case ConnectionId::NONE:
+    UpdateKeyboardProtocol(false);
+    break;
+
+  case ConnectionId::USB:
+    UpdateKeyboardProtocol(
+        UsbStatus::instance.IsBootProtocol());
+    break;
+
+  case ConnectionId::USB_PAIR:
+    UpdateKeyboardProtocol(
+        SplitUsbStatus::instance.IsBootProtocol());
+    break;
+
+  case ConnectionId::BLE:
+    UpdateKeyboardProtocol(Ble::IsBootProtocol());
+    break;
+
+  case ConnectionId::BLE_CONSOLE:
+  case ConnectionId::SERIAL_CONSOLE:
+  case ConnectionId::SERIAL_CONSOLE_PAIR:
+    __builtin_trap();
+  }
+}
+
+[[gnu::weak]] void Connection::UpdateKeyboardProtocol(bool isBootProtocol) {}
+
 bool Connection::IsHostSleeping(ConnectionId connectionId) {
   const ConnectionId activeConnectionId = connectionId == ConnectionId::ACTIVE
                                               ? GetActiveConnection()
@@ -131,7 +162,7 @@ bool Connection::IsHostSleeping(ConnectionId connectionId) {
   case ConnectionId::BLE_CONSOLE:
   case ConnectionId::SERIAL_CONSOLE:
   case ConnectionId::SERIAL_CONSOLE_PAIR:
-    return false;
+    __builtin_trap();
   }
   return false;
 }

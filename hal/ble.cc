@@ -12,6 +12,7 @@
 [[gnu::weak]] bool Ble::IsProfileConnected(int profileId) { return false; }
 [[gnu::weak]] void Ble::Disconnect() {}
 [[gnu::weak]] bool Ble::IsSleeping() { return false; }
+[[gnu::weak]] bool Ble::IsBootProtocol() { return false; }
 [[gnu::weak]] bool Ble::IsProfilePaired(int profileId) { return false; }
 [[gnu::weak]] void Ble::Unpair() {}
 [[gnu::weak]] bool Ble::IsProfileSleeping(int profileId) { return false; }

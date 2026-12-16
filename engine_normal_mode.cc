@@ -1,5 +1,6 @@
 //---------------------------------------------------------------------------
 
+#include "button_script_manager.h"
 #include "clamp.h"
 #include "console.h"
 #include "engine.h"
@@ -646,21 +647,16 @@ void StenoEngine::DumpKeyCodeBufferElements() const {
 //---------------------------------------------------------------------------
 
 void StenoEngine::PrintPaperTapeUndo(size_t undoCount) const {
-  if (!Console::IsEventEnabled(ConsoleEvent::PAPER_TAPE)) {
-    return;
-  }
-
-  Console::Printf("EV e: p\no: %t\nu: %zu\n\n", &undoStroke, undoCount);
+  PaperTape::EmitPaperTapeEvent(undoStroke, nullptr, undoCount, nullptr);
 }
 
 void StenoEngine::PrintPaperTape(StenoStroke stroke,
                                  const StenoSegmentList &previousSegments,
                                  const StenoSegmentList &nextSegments) const {
-  if (!Console::IsEventEnabled(ConsoleEvent::PAPER_TAPE)) {
+  if (!Console::IsEventEnabled(ConsoleEvent::PAPER_TAPE) &&
+      !ButtonScriptManager::HasScript(ButtonScriptId::PAPER_TAPE_EVENT)) {
     return;
   }
-
-  Console::Printf("EV e: p\no: %t", &stroke);
 
   size_t undoCount = 0;
   const StenoSegment &segment = nextSegments.Back();
@@ -674,20 +670,15 @@ void StenoEngine::PrintPaperTape(StenoStroke stroke,
     ++undoCount;
   }
 
-  if (undoCount > 0) {
-    Console::Printf("\nu: %zu", undoCount);
-  }
-
   const StenoStroke *strokes =
       nextConversionBuffer.segmentBuilder.GetStrokes(startingStrokeIndex);
   const size_t length = segment.strokeLength;
 
+  const char *dictionaryName = nullptr;
   if (segment.lookupType == SegmentLookupType::DIRECT) {
     const StenoDictionary *provider =
         GetDictionary().GetDictionaryForOutline(strokes, length);
-    if (provider != nullptr) {
-      Console::Printf("\nd: %Y", provider->GetName());
-    }
+    dictionaryName = provider->GetName();
   }
 
   // Unescape buffer commands.
@@ -706,9 +697,10 @@ void StenoEngine::PrintPaperTape(StenoStroke stroke,
       writer.WriteByte(c);
     }
     writer.WriteByte('\0');
-    Console::Printf("\nt: %Y\n\n", writer.GetBuffer());
+    PaperTape::EmitPaperTapeEvent(stroke, writer.GetBuffer(), undoCount,
+                                  dictionaryName);
   } else {
-    Console::Printf("\nt: %Y\n\n", lookup);
+    PaperTape::EmitPaperTapeEvent(stroke, lookup, undoCount, dictionaryName);
   }
 }
 

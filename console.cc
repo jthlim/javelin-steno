@@ -133,21 +133,26 @@ static ConsoleCommand commands[MAX_COMMAND_COUNT] = {
     DISABLE_EVENTS_COMMAND,
 };
 
-static constexpr const char *EVENT_NAMES[] = {
-    "analog_data",       //
-    "button_state",      //
-    "dictionary_status", //
-    "paper_tape",        //
-    "script",            //
-#if JAVELIN_BLE          //
-    "serial",            //
-#endif                   //
-    "suggestion",        //
-    "template_value",    //
-    "text",              //
+struct EventData {
+  const char *name;
+  char code;
 };
 
-static_assert(sizeof(EVENT_NAMES) / sizeof(*EVENT_NAMES) ==
+static constexpr EventData EVENT_DATA[] = {
+    {"analog_data", 'a'},       //
+    {"button_state", 'b'},      //
+    {"dictionary_status", 'd'}, //
+    {"paper_tape", 'p'},        //
+    {"script", 'c'},            //
+#if JAVELIN_BLE                 //
+    {"serial", 'l'},            //
+#endif                          //
+    {"suggestion", 's'},        //
+    {"template_value", 'v'},    //
+    {"text", 't'},              //
+};
+
+static_assert(sizeof(EVENT_DATA) / sizeof(*EVENT_DATA) ==
               (size_t)ConsoleEvent::COUNT);
 
 //---------------------------------------------------------------------------
@@ -389,32 +394,57 @@ void Console::DisableEvents(void *context, const char *line) {
 
 void Console::UpdateEvents(const char *line, bool value) {
   const char *p = strchr(line, ' ');
-  p = Str::AdvanceToWordCharacter(p);
   if (!p) {
     Console::Printf("ERR No events specified\n\n");
     return;
   }
 
   int count = 0;
-  while (p) {
-    const char *end = Str::AdvanceToNonWordCharacter(p);
-    char *eventName = Str::DupN(p, end - p);
 
-    bool found = false;
-    for (size_t i = 0; i < (size_t)ConsoleEvent::COUNT; ++i) {
-      if (Str::Eq(eventName, EVENT_NAMES[i])) {
-        instance.isEventEnabled[i] = value;
-        found = true;
-        ++count;
-        break;
+  if (p[1] == ':') {
+    // Compact event codes
+    p += 2;
+    for (; *p; ++p) {
+      bool found = false;
+      for (size_t i = 0; i < (size_t)ConsoleEvent::COUNT; ++i) {
+        if (*p == EVENT_DATA[i].code) {
+          instance.isEventEnabled[i] = value;
+          found = true;
+          ++count;
+          break;
+        }
+      }
+      if (!found) {
+        Console::Printf("WARN Unrecognized event code %c\n", *p);
       }
     }
-    if (!found) {
-      Console::Printf("WARN Unrecognized event %s\n", eventName);
+  } else {
+    p = Str::AdvanceToWordCharacter(p);
+    if (!p) {
+      Console::Printf("ERR No events specified\n\n");
+      return;
     }
 
-    free(eventName);
-    p = Str::AdvanceToWordCharacter(end);
+    while (p) {
+      const char *end = Str::AdvanceToNonWordCharacter(p);
+      char *eventName = Str::DupN(p, end - p);
+
+      bool found = false;
+      for (size_t i = 0; i < (size_t)ConsoleEvent::COUNT; ++i) {
+        if (Str::Eq(eventName, EVENT_DATA[i].name)) {
+          instance.isEventEnabled[i] = value;
+          found = true;
+          ++count;
+          break;
+        }
+      }
+      if (!found) {
+        Console::Printf("WARN Unrecognized event %s\n", eventName);
+      }
+
+      free(eventName);
+      p = Str::AdvanceToWordCharacter(end);
+    }
   }
 
   if (count == 0) {

@@ -43,6 +43,9 @@ public:
   // This is based on the currently active connection.
   static bool IsHostSleeping(ConnectionId connectionId = ConnectionId::ACTIVE);
 
+  static void UpdateKeyboardProtocol();
+  static void UpdateKeyboardProtocol(bool isBootMode);
+
   static void PrintInfo();
 
   static ConnectionId preferredConnections[];

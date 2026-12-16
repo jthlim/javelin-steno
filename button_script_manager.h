@@ -92,6 +92,9 @@ public:
     script.CancelAllScriptsForByteCode(byteCode, byteCodeSize);
   }
 
+  static bool HasScript(ButtonScriptId scriptId) {
+    return GetInstance().script.HasScript(scriptId);
+  }
   static void ExecuteScript(ButtonScriptId scriptId);
   static void ExecuteScript(ButtonScriptId scriptId, const intptr_t *parameters,
                             size_t parameterCount);

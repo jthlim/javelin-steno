@@ -17,6 +17,8 @@ public:
   bool IsPowered() const { return status.IsPowered(); }
   bool IsSuspended() const { return status.IsSuspended(); }
   bool IsSerialConsoleActive() const { return status.IsSerialConsoleActive(); }
+  bool IsBootProtocol() const { return status.IsBootProtocol(); }
+  bool IsReportProtocol() const { return status.IsReportProtocol(); }
 
   void OnMount();
   void OnUnmount();
@@ -27,6 +29,9 @@ public:
     return status.GetKeyboardLedStatus();
   }
   void SetKeyboardLedStatus(KeyboardLedStatus status);
+  void SetBootProtocol();
+  void SetReportProtocol();
+  void SetReportProtocol(bool state);
 
   void SetSerialConsoleActive(bool value);
 
@@ -73,6 +78,9 @@ public:
 
   void OnReceivedBatteryPercentUpdated();
   void OnReceivedIsPoweredUpdated();
+
+  bool IsBootProtocol() const { return false; }
+  bool IsReportProtocol() const { return true; }
 
   static UsbStatus &GetLocalUsbStatus() { return UsbStatus::instance; }
 };

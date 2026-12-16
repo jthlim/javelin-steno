@@ -50,6 +50,21 @@ void SplitUsbStatus::SetKeyboardLedStatus(KeyboardLedStatus status) {
   GetLocalUsbStatus().SetKeyboardLedStatus(status);
 }
 
+void SplitUsbStatus::SetBootProtocol() {
+  dirty = true;
+  GetLocalUsbStatus().SetBootProtocol();
+}
+
+void SplitUsbStatus::SetReportProtocol() {
+  dirty = true;
+  GetLocalUsbStatus().SetReportProtocol();
+}
+
+void SplitUsbStatus::SetReportProtocol(bool state) {
+  dirty = true;
+  GetLocalUsbStatus().SetReportProtocol(state);
+}
+
 void SplitUsbStatus::SetBatteryPercentage(int percentage) {
   UsbStatus &instance = GetLocalUsbStatus();
   if (percentage != instance.GetBatteryPercentage()) {

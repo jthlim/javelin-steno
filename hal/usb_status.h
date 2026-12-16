@@ -13,9 +13,15 @@ public:
   bool IsPowered() const { return isPowered; }
   bool IsSuspended() const { return isSuspended; }
   bool IsSerialConsoleActive() const { return isSerialConsoleActive; }
+  bool IsBootProtocol() const { return !isReportProtocol; }
+  bool IsReportProtocol() const { return isReportProtocol; }
 
   KeyboardLedStatus GetKeyboardLedStatus() const { return ledStatus; }
   void SetKeyboardLedStatus(KeyboardLedStatus status);
+
+  void SetBootProtocol() { isReportProtocol = false; }
+  void SetReportProtocol() { isReportProtocol = true; }
+  void SetReportProtocol(bool state) { isReportProtocol = state; }
 
   int GetBatteryPercentage() const { return batteryPercentage; }
 
@@ -27,11 +33,13 @@ public:
     isMounted = true;
     isSuspended = false;
     isSerialConsoleActive = false;
+    isReportProtocol = true;
   }
   void OnUnmount() {
     isMounted = false;
     isSuspended = false;
     isSerialConsoleActive = false;
+    isReportProtocol = false;
   }
 
   void OnSuspend() {
@@ -61,6 +69,7 @@ private:
       bool isSuspended : 1;
       bool isPowered : 1;
       bool isSerialConsoleActive : 1;
+      bool isReportProtocol : 1;
     };
     uint8_t flags;
   };

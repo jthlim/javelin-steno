@@ -20,6 +20,7 @@ public:
   static bool IsProfileConnected(int profileId);
   static void Disconnect();
   static bool IsSleeping();
+  static bool IsBootProtocol();
   static bool IsProfilePaired(int profileId);
   static void Unpair();
   static bool IsProfileSleeping(int profileId);
