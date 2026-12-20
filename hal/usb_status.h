@@ -42,14 +42,8 @@ public:
     isReportProtocol = false;
   }
 
-  void OnSuspend() {
-    isSuspended = true;
-    isSerialConsoleActive = false;
-  }
-  void OnResume() {
-    isSuspended = false;
-    isSerialConsoleActive = false;
-  }
+  void OnSuspend() { isSuspended = true; }
+  void OnResume() { isSuspended = false; }
 
   bool HasData() {
     return flags != 0 || ledStatus.GetValue() != 0 || batteryPercentage != 0;

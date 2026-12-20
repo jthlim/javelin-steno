@@ -336,6 +336,99 @@ void Canvas::DrawStenoLayout(StenoStroke stroke) {
 
 //---------------------------------------------------------------------------
 
+static const uint8_t *FindNonZeroByte(const uint8_t *p) {
+#if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
+  const uint32_t *v = (const uint32_t *)p;
+  uint32_t value;
+  while ((value = *v++) == 0) {
+  }
+
+  // This trick reduces one instruction in the loop above
+  asm volatile("" : "+r"(v));
+
+  return (const uint8_t *)(v - 1) +
+         (__builtin_clz(__builtin_bswap32(value)) >> 3);
+#else
+  while (*p == '\0') {
+    ++p;
+  }
+  return p;
+#endif
+}
+
+size_t Canvas::GetMaximumCompressedSize() {
+  return (sizeof(buffer8) + 2 * sizeof(buffer8) / 255 + 2) + 1;
+}
+
+// The maximum this grows the data by is 2 bytes every 255 + 2
+size_t Canvas::Compress(uint8_t *destination) const {
+  // Fast simple compression tailored to the kinds of images displayed.
+  // Format is:
+  //  <length of zero bytes> <length of data bytes> <data>
+
+  const uint8_t *source = buffer8;
+  size_t length = sizeof(buffer8);
+
+  const uint8_t *end = source + length;
+  uint8_t *p = destination;
+
+  while (source < end) {
+    const uint8_t *zeroByteStart = source;
+
+    // _sentinel removes the need for source < end check.
+    // This allows the faster implementation below.
+    // while (source < end && *source == 0) {
+    //   ++source;
+    // }
+    source = FindNonZeroByte(source);
+
+    size_t zeroByteCount = source - zeroByteStart;
+    while (zeroByteCount > 255) {
+      *p++ = 255;
+      *p++ = 0;
+      zeroByteCount -= 255;
+    }
+
+    *p++ = zeroByteCount;
+
+    uint8_t *counterByte = p++;
+    const uint8_t *const sourceStart = source;
+    const uint8_t *const blockEnd = source + 255 < end ? source + 255 : end;
+    while (source < blockEnd) {
+      if (source[0] == 0) {
+        // Check whether it's smaller just to include to 0 byte into the
+        // data block.
+        if (source + 1 >= blockEnd || source[1] == 0) {
+          break;
+        }
+      }
+      *p++ = *source++;
+    }
+    *counterByte = source - sourceStart;
+  }
+  return p - destination;
+}
+
+void Canvas::Decompress(const uint8_t *source, size_t length) {
+  uint8_t *destination = buffer8;
+  const uint8_t *end = source + length;
+  while (source < end) {
+    size_t zeroBytesCount = *source++;
+    while (zeroBytesCount) {
+      *destination++ = 0;
+      --zeroBytesCount;
+    }
+
+    size_t dataBytesCount = *source++;
+    while (dataBytesCount) {
+      *destination++ = *source++;
+      --dataBytesCount;
+    }
+  }
+}
+
+//---------------------------------------------------------------------------
+
 #endif
 
 //---------------------------------------------------------------------------

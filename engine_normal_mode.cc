@@ -21,7 +21,7 @@
 #define DEBUG_KEY_CODE_BUFFER_ELEMENTS 0
 
 #if ENABLE_PROFILE || ENABLE_PROFILE_SUGGESTIONS
-#include "arm/systick.h"
+#include "common/cycle_count.h"
 #endif
 
 //---------------------------------------------------------------------------
@@ -152,8 +152,8 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
   history.PruneIfFull();
 
 #if ENABLE_PROFILE
-  sysTick->EnableCycleCount();
-  const uint32_t t0 = sysTick->ReadCycleCount();
+  CycleCountSentry cycleCountSentry;
+  const uint32_t t0 = CycleCount::Read();
 #endif
 
   const size_t previousSourceStrokeCount = history.GetCount();
@@ -169,7 +169,7 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
                  conversionCount, nextSegments);
 
 #if ENABLE_PROFILE
-  const uint32_t t1 = sysTick->ReadCycleCount();
+  const uint32_t t1 = CycleCount::Read();
 #endif
 
   StenoSegmentList previousSegments(conversionCount - 1);
@@ -196,7 +196,7 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
       nextConversionBuffer.segmentBuilder.GetStrokes(0));
 
 #if ENABLE_PROFILE
-  const uint32_t t2 = sysTick->ReadCycleCount();
+  const uint32_t t2 = CycleCount::Read();
 #endif
 
   const size_t startingOffset =
@@ -242,7 +242,7 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
 #endif
 
 #if ENABLE_PROFILE
-  const uint32_t t3 = sysTick->ReadCycleCount();
+  const uint32_t t3 = CycleCount::Read();
 #endif
 
   ConvertTextData previousConvertTextData(
@@ -263,7 +263,7 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
 #endif
 
 #if ENABLE_PROFILE
-  const uint32_t t4 = sysTick->ReadCycleCount();
+  const uint32_t t4 = CycleCount::Read();
 #endif
 
 #if DEBUG_KEY_CODE_BUFFERS
@@ -291,7 +291,7 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
                       nextConversionBuffer.keyCodeBuffer);
 
 #if ENABLE_PROFILE
-  const uint32_t t5 = sysTick->ReadCycleCount();
+  const uint32_t t5 = CycleCount::Read();
 #endif
 
   if (canCombine && previousSegments.GetCount() < nextSegments.GetCount()) {
@@ -339,7 +339,7 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
   }
 
 #if ENABLE_PROFILE
-  const uint32_t t6 = sysTick->ReadCycleCount();
+  const uint32_t t6 = CycleCount::Read();
 #endif
 
   if (printSuggestions) {
@@ -349,17 +349,17 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
   }
 
 #if ENABLE_PROFILE
-  const uint32_t t7 = sysTick->ReadCycleCount();
+  const uint32_t t7 = CycleCount::Read();
 #endif
 
 #if ENABLE_PROFILE
-  Console::Printf("Next Segments: %u\n", t1 - t0);
-  Console::Printf("Previous Segments: %u\n", t2 - t1);
-  Console::Printf("Common Check: %u\n", t3 - t2);
-  Console::Printf("Text Conversion: %u\n", t4 - t3);
-  Console::Printf("Text Emitter: %u\n", t5 - t4);
-  Console::Printf("Other handling: %u\n", t6 - t5);
-  Console::Printf("Suggestions: %u\n", t7 - t6);
+  Console::Printf("Next Segments: %u\n", CycleCount::Delta(t0, t1));
+  Console::Printf("Previous Segments: %u\n", CycleCount::Delta(t1, t2));
+  Console::Printf("Common Check: %u\n", CycleCount::Delta(t2, t3));
+  Console::Printf("Text Conversion: %u\n", CycleCount::Delta(t3, t4));
+  Console::Printf("Text Emitter: %u\n", CycleCount::Delta(t4, t5));
+  Console::Printf("Other handling: %u\n", CycleCount::Delta(t5, t6));
+  Console::Printf("Suggestions: %u\n", CycleCount::Delta(t6, t7));
 #endif
 
 #if ENABLE_DICTIONARY_STATS
@@ -377,7 +377,8 @@ void StenoEngine::ProcessNormalModeStroke(StenoStroke stroke) {
 
 void StenoEngine::ProcessNormalModeUndo() {
 #if ENABLE_PROFILE
-  const uint32_t t0 = sysTick->ReadCycleCount();
+  CycleCountSentry cycleCountSentry;
+  const uint32_t t0 = CycleCount::Read();
 #endif
 
   const size_t undoCount = history.GetUndoCount();
@@ -397,7 +398,7 @@ void StenoEngine::ProcessNormalModeUndo() {
                  conversionCount, previousSegments);
 
 #if ENABLE_PROFILE
-  const uint32_t t1 = sysTick->ReadCycleCount();
+  const uint32_t t1 = CycleCount::Read();
 #endif
 
   state = history.Back(undoCount).state.GetPersistentState();
@@ -431,7 +432,7 @@ void StenoEngine::ProcessNormalModeUndo() {
   history.Back().state = backState;
 
 #if ENABLE_PROFILE
-  const uint32_t t2 = sysTick->ReadCycleCount();
+  const uint32_t t2 = CycleCount::Read();
 #endif
 
   history.UpdateDefinitionBoundaries(
@@ -481,7 +482,7 @@ void StenoEngine::ProcessNormalModeUndo() {
 #endif
 
 #if ENABLE_PROFILE
-  const uint32_t t3 = sysTick->ReadCycleCount();
+  const uint32_t t3 = CycleCount::Read();
 #endif
 
   ConvertTextData previousConvertTextData(
@@ -504,7 +505,7 @@ void StenoEngine::ProcessNormalModeUndo() {
 #endif
 
 #if ENABLE_PROFILE
-  const uint32_t t4 = sysTick->ReadCycleCount();
+  const uint32_t t4 = CycleCount::Read();
 #endif
 
 #if DEBUG_KEY_CODE_BUFFERS
@@ -528,7 +529,7 @@ void StenoEngine::ProcessNormalModeUndo() {
                   nextConversionBuffer.keyCodeBuffer);
 
 #if ENABLE_PROFILE
-  const uint32_t t5 = sysTick->ReadCycleCount();
+  const uint32_t t5 = CycleCount::Read();
 #endif
 
   PrintTextLog(previousConversionBuffer.keyCodeBuffer,
@@ -536,11 +537,11 @@ void StenoEngine::ProcessNormalModeUndo() {
   PrintPaperTapeUndo(undoCount);
 
 #if ENABLE_PROFILE
-  Console::Printf("Previous Segments: %u\n", t1 - t0);
-  Console::Printf("Next Segments: %u\n", t2 - t1);
-  Console::Printf("Common Check: %u\n", t3 - t2);
-  Console::Printf("Text Conversion: %u\n", t4 - t3);
-  Console::Printf("Text Emitter: %u\n\n", t5 - t4);
+  Console::Printf("Previous Segments: %u\n", CycleCount::Delta(t0, t1));
+  Console::Printf("Next Segments: %u\n", CycleCount::Delta(t1, t2));
+  Console::Printf("Common Check: %u\n", CycleCount::Delta(t2, t3));
+  Console::Printf("Text Conversion: %u\n", CycleCount::Delta(t3, t4));
+  Console::Printf("Text Emitter: %u\n\n", CycleCount::Delta(t4, t5));
 #endif
 }
 
@@ -707,8 +708,8 @@ void StenoEngine::PrintPaperTape(StenoStroke stroke,
 void StenoEngine::PrintSuggestions(const StenoSegmentList &nextSegments,
                                    size_t nextStartStrokeId) {
 #if ENABLE_PROFILE_SUGGESTIONS
-  sysTick->EnableCycleCount();
-  const uint32_t t0 = sysTick->ReadCycleCount();
+  CycleCountSentry cycleCountSentry;
+  const uint32_t t0 = CycleCount::Read();
 #endif
 
   if (!Console::IsEventEnabled(ConsoleEvent::SUGGESTION)) {
@@ -732,20 +733,20 @@ void StenoEngine::PrintSuggestions(const StenoSegmentList &nextSegments,
   }
 
 #if ENABLE_PROFILE_SUGGESTIONS
-  const uint32_t t1 = sysTick->ReadCycleCount();
-  Console::Printf("PrintSuggestions t01: %u\n\n", t1 - t0);
+  const uint32_t t1 = CycleCount::Read();
+  Console::Printf("PrintSuggestions t01: %u\n\n", CycleCount::Delta(t0, t1));
 #endif
 
   char *lastLookup = nullptr;
   size_t strokeThresholdCount = 0;
   for (size_t segmentCount = 1; segmentCount < 8; ++segmentCount) {
 #if ENABLE_PROFILE_SUGGESTIONS
-    const uint32_t t20 = sysTick->ReadCycleCount();
+    const uint32_t t20 = CycleCount::Read();
 #endif
     Pump();
 
 #if ENABLE_PROFILE_SUGGESTIONS
-    const uint32_t t21 = sysTick->ReadCycleCount();
+    const uint32_t t21 = CycleCount::Read();
 #endif
     char *newLookup;
 
@@ -801,7 +802,7 @@ void StenoEngine::PrintSuggestions(const StenoSegmentList &nextSegments,
     }
 
 #if ENABLE_PROFILE_SUGGESTIONS
-    const uint32_t t22 = sysTick->ReadCycleCount();
+    const uint32_t t22 = CycleCount::Read();
 #endif
 
     newLookup =
@@ -809,15 +810,16 @@ void StenoEngine::PrintSuggestions(const StenoSegmentList &nextSegments,
                                strokeThresholdCount, nextSegments, lastLookup);
 
 #if ENABLE_PROFILE_SUGGESTIONS
-    const uint32_t t23 = sysTick->ReadCycleCount();
+    const uint32_t t23 = CycleCount::Read();
 #endif
     free(lastLookup);
     lastLookup = newLookup;
 
 #if ENABLE_PROFILE_SUGGESTIONS
-    const uint32_t t24 = sysTick->ReadCycleCount();
+    const uint32_t t24 = CycleCount::Read();
     Console::Printf("PrintSuggestions %zu: %u, %u, %u, %u\n\n", segmentCount,
-                    t21 - t20, t22 - t21, t23 - t22, t24 - t23);
+                    CycleCount::Delta(t20, t21), CycleCount::Delta(t21, t22),
+                    CycleCount::Delta(t22, t23), CycleCount::Delta(t23, t24));
 #endif
 
     if (!lastLookup) {
@@ -961,7 +963,7 @@ char *StenoEngine::PrintSegmentSuggestion(size_t startSegmentIndex,
                                           const StenoSegmentList &segments,
                                           char *lastLookup) {
 #if ENABLE_PROFILE_SUGGESTIONS
-  const uint32_t t0 = sysTick->ReadCycleCount();
+  const uint32_t t0 = CycleCount::Read();
 #endif
 
   if (!ShouldShowSuggestions(segments, startSegmentIndex)) {
@@ -969,14 +971,14 @@ char *StenoEngine::PrintSegmentSuggestion(size_t startSegmentIndex,
   }
 
 #if ENABLE_PROFILE_SUGGESTIONS
-  const uint32_t t1 = sysTick->ReadCycleCount();
+  const uint32_t t1 = CycleCount::Read();
 #endif
 
   StenoTokenizer tokenizer(segments, startSegmentIndex, startStrokeId);
   previousConversionBuffer.keyCodeBuffer.Populate(tokenizer, false);
 
 #if ENABLE_PROFILE_SUGGESTIONS
-  const uint32_t t2 = sysTick->ReadCycleCount();
+  const uint32_t t2 = CycleCount::Read();
 #endif
 
   char *lookup =
@@ -1001,7 +1003,7 @@ char *StenoEngine::PrintSegmentSuggestion(size_t startSegmentIndex,
                                 strokeThresholdCount != 1);
 
 #if ENABLE_PROFILE_SUGGESTIONS
-  const uint32_t t3 = sysTick->ReadCycleCount();
+  const uint32_t t3 = CycleCount::Read();
 #endif
 
   if (state.joinNext) {
@@ -1032,7 +1034,7 @@ char *StenoEngine::PrintSegmentSuggestion(size_t startSegmentIndex,
   }
 
 #if ENABLE_PROFILE_SUGGESTIONS
-  const uint32_t t4 = sysTick->ReadCycleCount();
+  const uint32_t t4 = CycleCount::Read();
 #endif
 
   if (printSuggestion) {
@@ -1040,9 +1042,11 @@ char *StenoEngine::PrintSegmentSuggestion(size_t startSegmentIndex,
   }
 
 #if ENABLE_PROFILE_SUGGESTIONS
-  const uint32_t t5 = sysTick->ReadCycleCount();
-  Console::Printf("PrintSegmentSuggestions: %u, %u, %u, %u, %u\n\n", t1 - t0,
-                  t2 - t1, t3 - t2, t4 - t3, t5 - t4);
+  const uint32_t t5 = CycleCount::Read();
+  Console::Printf("PrintSegmentSuggestions: %u, %u, %u, %u, %u\n\n",
+                  CycleCount::Delta(t0, t1), CycleCount::Delta(t1, t2),
+                  CycleCount::Delta(t2, t3), CycleCount::Delta(t3, t4),
+                  CycleCount::Delta(t4, t5));
 #endif
 
   return lookup;

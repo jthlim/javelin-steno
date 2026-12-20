@@ -171,7 +171,8 @@ static inline void FindNeedle(const StenoStroke *needle, size_t needleLength,
   )"
                : "+r"(strokeData), "+r"(scratch0), "+r"(scratch1)
                : "r"(haystackEnd), "r"(needle), "r"(needleLength),
-                 "r"(firstStroke));
+                 "r"(firstStroke)
+               : "cc");
   haystack = strokeData;
 #else
   while (strokeData < haystackEnd) {

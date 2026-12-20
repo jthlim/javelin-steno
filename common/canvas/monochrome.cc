@@ -51,7 +51,8 @@ void Canvas::SetPixel(uint32_t x, uint32_t y) {
     strb  %0, %1
   )"
                : "+l"(scratch)
-               : "m"(buffer8[bitIndex / 8]), "l"(bitMask), "r"(drawColor));
+               : "m"(buffer8[bitIndex / 8]), "l"(bitMask), "r"(drawColor)
+               : "cc");
 #else
   uint8_t *p = &buffer8[bitIndex / 8];
   if (drawColor) {
@@ -345,7 +346,8 @@ void Canvas::DrawBitmapImage(int x, int y, int width, int height,
           strb  %0, %1
         )"
                        : "+l"(scratch)
-                       : "m"(*p), "l"(mask), "r"(drawColor));
+                       : "m"(*p), "l"(mask), "r"(drawColor)
+                       : "cc");
 #else
           if (drawColor) {
             *p |= mask;
@@ -384,7 +386,8 @@ void Canvas::DrawBitmapImage(int x, int y, int width, int height,
             bne   1b
           )"
                      : "+l"(pixels), "+l"(scratch), "+r"(localP)
-                     : "l"(mask), "i"(JAVELIN_CANVAS_WIDTH / 8));
+                     : "l"(mask), "i"(JAVELIN_CANVAS_WIDTH / 8)
+                     : "cc");
 #else
         for (; pixels; localP += JAVELIN_CANVAS_WIDTH / 8, pixels >>= 1) {
           if (pixels & 1) {
@@ -420,7 +423,8 @@ void Canvas::DrawBitmapImage(int x, int y, int width, int height,
             bne   1b
           )"
                      : "+l"(pixels), "+l"(scratch), "+r"(localP)
-                     : "l"(mask), "i"(JAVELIN_CANVAS_WIDTH / 8));
+                     : "l"(mask), "i"(JAVELIN_CANVAS_WIDTH / 8)
+                     : "cc");
 #else
         for (; pixels; localP += JAVELIN_CANVAS_WIDTH / 8, pixels >>= 1) {
           if (pixels & 1) {

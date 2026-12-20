@@ -34,13 +34,13 @@ private:
 //---------------------------------------------------------------------------
 
 struct StenoTextBlock {
-#if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
-  static uint32_t uqsub8(uint32_t a, uint32_t b) {
-    uint32_t result;
-    asm("uqsub8 %0, %1, %2" : "=r"(result) : "r"(a), "r"(b));
-    return result;
-  }
-#endif
+  // #if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
+  //   static uint32_t uqsub8(uint32_t a, uint32_t b) {
+  //     uint32_t result;
+  //     asm("uqsub8 %0, %1, %2" : "=r"(result) : "r"(a), "r"(b));
+  //     return result;
+  //   }
+  // #endif
 
   static const uint8_t *FindPreviousWordStart(const uint8_t *p) {
 #if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
@@ -59,7 +59,8 @@ struct StenoTextBlock {
                  "  cmp %1, #0              \n"
                  "  beq 1b                  \n"
                  : "+r"(p), "=r"(mask)
-                 : "r"(0xfefefefe));
+                 : "r"(0xfefefefe)
+                 : "cc");
 
     return (p + 4) - (__builtin_clz(mask) >> 3);
 #else
@@ -86,7 +87,8 @@ struct StenoTextBlock {
                  "  cmp %1, #0              \n"
                  "  beq 1b                  \n"
                  : "+r"(p), "=r"(mask)
-                 : "r"(0xfefefefe));
+                 : "r"(0xfefefefe)
+                 : "cc");
 
     return (p - 3) + (__builtin_clz(__builtin_bswap32((mask))) >> 3);
 #else

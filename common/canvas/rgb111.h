@@ -28,9 +28,14 @@ public:
   // This should be 4 consecutive bytes of the same color replicated
   uint32_t drawColor = 0;
 
-  union {
-    uint8_t buffer8[JAVELIN_CANVAS_WIDTH * JAVELIN_CANVAS_HEIGHT];
-    uint32_t buffer32[JAVELIN_CANVAS_WIDTH * JAVELIN_CANVAS_HEIGHT / 4];
+  struct {
+    union {
+      uint8_t buffer8[JAVELIN_CANVAS_WIDTH * JAVELIN_CANVAS_HEIGHT];
+      uint32_t buffer32[JAVELIN_CANVAS_WIDTH * JAVELIN_CANVAS_HEIGHT / 4];
+    };
+
+    // Used by compress routine to avoid < end checks.
+    uint8_t _sentinel = 0xff;
   };
 
   void SetDrawColor(int color);
@@ -52,6 +57,10 @@ public:
   void DrawStenoLayout(StenoStroke stroke);
   void DrawWpm(int wpm);
   void DrawStrokes(int strokes);
+
+  static size_t GetMaximumCompressedSize();
+  size_t Compress(uint8_t *destination) const;
+  void Decompress(const uint8_t *source, size_t length);
 };
 
 //---------------------------------------------------------------------------
