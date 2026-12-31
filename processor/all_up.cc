@@ -14,7 +14,7 @@ void StenoAllUp::Process(const StenoKeyState &value, StenoAction action) {
     break;
 
   case StenoAction::RELEASE:
-    if (value.IsEmpty()) {
+    if (value.IsEmpty() && pressedKeyState.IsNotEmpty()) {
       super::Process(pressedKeyState, StenoAction::TRIGGER);
       pressedKeyState.Reset();
     }

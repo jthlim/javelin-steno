@@ -14,7 +14,7 @@
 //---------------------------------------------------------------------------
 
 inline bool StenoFullHashMapEntryBlock::IsBitSet(size_t bitIndex) const {
-  return (mask & (1 << bitIndex)) != 0;
+  return (mask & (1u << bitIndex)) != 0;
 }
 
 size_t StenoFullHashMapEntryBlock::PopCount() const {
@@ -126,53 +126,52 @@ static inline void FindNeedle(const StenoStroke *needle, size_t needleLength,
   const StenoStroke *strokeData = haystack;
 
 #if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
-  uint32_t scratch0, scratch1;
-  asm volatile(R"(
+  uint32_t scratch0, scratch1, scratch2;
+  asm volatile(
+      R"(
       b 1f
 
       .align 4
     1:
-      cmp %0, %3
+      cmp %[strokeData], %[haystackEnd]
       bhs 4f
 
-      ldrd %1, %2, [%0], #8
-      cmp %1, %6
+      ldrd %[scratch0], %[scratch1], [%[strokeData]], #8
+      cmp %[scratch0], %[firstStroke]
       it  ne
-      cmpne %2, %6
+      cmpne %[scratch1], %[firstStroke]
       bne 1b
 
-      cmp %1, %6
+      cmp %[scratch0], %[firstStroke]
       it  eq
-      subeq %0, %0, #4
-      
-      // Check equals
-      push {%4, %0, %5}
-    2:
-      subs %5, #1
-      beq 3f
-      ldr %1, [%0], #4
-      ldr %2, [%4, #4]!
-      cmp %1, %2
-      beq 2b
+      subeq %[strokeData], %[strokeData], #4
 
-      pop {%4, %0, %5}
+      // Check equals
+      mov %[scratch2], %[remainingLength]
+    2:
+      subs %[scratch2], %[scratch2], #1
+      blo 3f
+      ldr %[scratch0], [%[strokeData], %[scratch2], lsl #2]
+      ldr %[scratch1], [%[nextNeedle], %[scratch2], lsl #2]
+      cmp %[scratch0], %[scratch1]
+      beq 2b
       b 1b
 
     3:
-      pop {%4, %0, %5}
-      subs %0, #4
+      subs %[strokeData], %[strokeData], #4
       b 5f
 
     4:
-      mov %0, #0
+      mov %[strokeData], #0
 
     5:
       // Exit
   )"
-               : "+r"(strokeData), "+r"(scratch0), "+r"(scratch1)
-               : "r"(haystackEnd), "r"(needle), "r"(needleLength),
-                 "r"(firstStroke)
-               : "cc");
+      : [strokeData] "+&r"(strokeData), [scratch0] "=&r"(scratch0),
+        [scratch1] "=&r"(scratch1), [scratch2] "=&r"(scratch2)
+      : [haystackEnd] "r"(haystackEnd), [nextNeedle] "r"(needle + 1),
+        [remainingLength] "r"(needleLength - 1), [firstStroke] "r"(firstStroke)
+      : "cc", "memory");
   haystack = strokeData;
 #else
   while (strokeData < haystackEnd) {
@@ -421,6 +420,10 @@ void StenoFullMapDictionary::PrintEntriesWithPrefix(
 
 bool StenoFullMapDictionary::Remove(const char *name,
                                     const StenoStroke *strokes, size_t length) {
+  if (length == 0 || length > maximumOutlineLength) {
+    return false;
+  }
+
   const StenoFullMapDictionaryStrokesDefinition &strokesDefinition =
       this->strokes[length];
 

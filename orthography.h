@@ -4,7 +4,7 @@
 #include "container/sized_list.h"
 #include "pattern.h"
 #include "stroke.h"
-#include "xip_pointer.h"
+#include "xip.h"
 #include <stddef.h>
 
 //---------------------------------------------------------------------------

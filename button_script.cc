@@ -1206,8 +1206,8 @@ public:
       return;
     }
 
-    const float angle = atan2(y, x);
-    const int fixedPointDegrees = (int)(angle * (32768 / M_PI));
+    const float angle = atan2f(y, x);
+    const int fixedPointDegrees = (int)(angle * float(32768 / M_PI));
     script.Push(fixedPointDegrees);
 
     cache.x = x;
@@ -1351,9 +1351,9 @@ public:
 
   static void CreateBuffer(ButtonScript &script,
                            const ScriptByteCode *byteCode) {
-    const size_t bufferSize = script.Pop();
+    const intptr_t bufferSize = script.Pop();
 
-    if (!script.isInInit || bufferSize == 0) {
+    if (!script.isInInit || bufferSize <= 0) {
       script.Push(0);
       return;
     }
@@ -1471,7 +1471,6 @@ public:
                           const ScriptByteCode *byteCode) {
     const intptr_t value = script.Pop();
     const intptr_t index = script.Pop();
-    script.PressButton(script.Pop(), script.scriptTime);
     ButtonScriptManager::GetInstance().ExecuteScriptIndex(
         ButtonScript::GetAnalogInputScriptIndex(BUTTON_COUNT, index),
         Clock::GetMilliseconds(), &value, 1);
@@ -1557,6 +1556,35 @@ public:
                                const ScriptByteCode *byteCode) {
     size_t index = script.Pop();
     script.Push(Power::GetBatteryPercentage(index));
+  }
+
+  static void DrawCircle(ButtonScript &script, const ScriptByteCode *byteCode) {
+    const int lineThickness = (int)script.Pop();
+    const int radius = (int)script.Pop();
+    const int centerY = (int)script.Pop();
+    const int centerX = (int)script.Pop();
+    const int displayId = (int)script.Pop();
+    Display::DrawCircle(displayId, centerX, centerY, radius, lineThickness);
+  }
+
+  static void DrawRoundedRect(ButtonScript &script,
+                              const ScriptByteCode *byteCode) {
+    const int lineThickness = (int)script.Pop();
+    const int cornerRadius = (int)script.Pop();
+    const int bottom = (int)script.Pop();
+    const int right = (int)script.Pop();
+    const int top = (int)script.Pop();
+    const int left = (int)script.Pop();
+    const int displayId = (int)script.Pop();
+    Display::DrawRoundedRect(displayId, left, top, right, bottom, cornerRadius,
+                             lineThickness);
+  }
+
+  static void DrawWhenReady(ButtonScript &script,
+                            const ScriptByteCode *byteCode) {
+    const size_t offset = script.Pop();
+    const int displayId = (int)script.Pop();
+    Display::DrawWhenReady(displayId, offset);
   }
 };
 
@@ -1700,6 +1728,9 @@ constexpr void (*ButtonScript::FUNCTION_TABLE[])(ButtonScript &,
     &Function::GetBatteryCount,
     &Function::IsBatteryCharging,
     &Function::GetBatteryCharge,
+    &Function::DrawCircle,
+    &Function::DrawRoundedRect,
+    &Function::DrawWhenReady,
 };
 
 void ButtonScript::PrintEventHistory() {

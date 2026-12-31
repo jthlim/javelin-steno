@@ -22,10 +22,11 @@
 //---------------------------------------------------------------------------
 
 #include "writer.h"
+#include "ascii.h"
+#include "cast.h"
 #include "clamp.h"
 #include "str.h"
 #include "stroke.h"
-#include "unicode.h"
 #include "utf8_pointer.h"
 #include <string.h>
 
@@ -126,7 +127,7 @@ void IWriter::WriteBase64(const void *data, size_t length) {
 #if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
     // There's some XIP reading bug that this sequence avoids.
     // Using the default code causes the bzip2 header to be corrupted.
-    const uint32_t value = __builtin_bswap32(*(uint32_t *)p << 8);
+    const uint32_t value = __builtin_bswap32(Cast<uint32_t>::Read(p) << 8);
     p += 3;
 #else
     const uint32_t value = (p[0] << 16) + (p[1] << 8) + p[2];
@@ -213,14 +214,14 @@ bool IWriter::IsNumber(const char *p) {
   }
 
   bool hasDigit = false;
-  while (Unicode::IsAsciiDigit(*p)) {
+  while (Ascii::IsDecimalDigit(*p)) {
     ++p;
     hasDigit = true;
   }
 
   if (*p == '.') {
     ++p;
-    while (Unicode::IsAsciiDigit(*p)) {
+    while (Ascii::IsDecimalDigit(*p)) {
       ++p;
       hasDigit = true;
     }
@@ -237,11 +238,11 @@ bool IWriter::IsNumber(const char *p) {
       ++p;
     }
 
-    if (!Unicode::IsAsciiDigit(*p++)) {
+    if (!Ascii::IsDecimalDigit(*p++)) {
       return false;
     }
 
-    while (Unicode::IsAsciiDigit(*p)) {
+    while (Ascii::IsDecimalDigit(*p)) {
       ++p;
     }
   }
@@ -365,7 +366,7 @@ bool IWriter::IsYamlSafeData(const uint8_t *p, size_t length) {
 #if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
   // There's some XIP reading bug that this sequence avoids.
   // Using the default code causes the bzip2 header to be corrupted.
-  const uint32_t value = __builtin_bswap32(*(uint32_t *)p << 8);
+  const uint32_t value = __builtin_bswap32(Cast<uint32_t>::Read(p) << 8);
   p += 3;
 #else
   const uint32_t value = (p[0] << 16) + (p[1] << 8) + p[2];
@@ -390,7 +391,7 @@ bool IWriter::IsYamlSafeData(const uint8_t *p, size_t length) {
 #if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
     // There's some XIP reading bug that this sequence avoids.
     // Using the default code causes the bzip2 header to be corrupted.
-    const uint32_t value = __builtin_bswap32(*(uint32_t *)p << 8);
+    const uint32_t value = __builtin_bswap32(Cast<uint32_t>::Read(p) << 8);
     p += 3;
 #else
     const uint32_t value = (p[0] << 16) + (p[1] << 8) + p[2];
@@ -635,6 +636,7 @@ void IWriter::Vprintf(const char *p, va_list args) {
       // Write multiple strokes.
       const StenoStroke *strokes = va_arg(args, const StenoStroke *);
       strokes = (const StenoStroke *)(intptr_t(strokes) + printfPointerOffset);
+      const size_t strokeCount = va_arg(args, size_t);
 
 #if CHECK_POINTER_SIGN
       if (intptr_t(strokes) < 0) {
@@ -642,7 +644,6 @@ void IWriter::Vprintf(const char *p, va_list args) {
       }
 #endif
 
-      const size_t strokeCount = va_arg(args, size_t);
       for (size_t j = 0; j < strokeCount; ++j) {
         char *p = scratch;
         if (j != 0) {
@@ -657,6 +658,7 @@ void IWriter::Vprintf(const char *p, va_list args) {
       // Write Data (void*, length) as Base64
       const uint8_t *data = va_arg(args, const uint8_t *);
       data += printfPointerOffset;
+      const size_t length = va_arg(args, size_t);
 
 #if CHECK_POINTER_SIGN
       if (intptr_t(data) < 0) {
@@ -664,7 +666,6 @@ void IWriter::Vprintf(const char *p, va_list args) {
       }
 #endif
 
-      const size_t length = va_arg(args, size_t);
       if (IsYamlSafeData(data, length)) {
         WriteBase64(data, length);
       } else {
@@ -678,6 +679,7 @@ void IWriter::Vprintf(const char *p, va_list args) {
       // Write Data (void*, length) as Base64
       const uint8_t *data = va_arg(args, const uint8_t *);
       data += printfPointerOffset;
+      const size_t length = va_arg(args, size_t);
 
 #if CHECK_POINTER_SIGN
       if (intptr_t(data) < 0) {
@@ -685,7 +687,6 @@ void IWriter::Vprintf(const char *p, va_list args) {
       }
 #endif
 
-      const size_t length = va_arg(args, size_t);
       WriteBase64(data, length);
       goto NextSegment;
     }
@@ -806,6 +807,9 @@ BufferWriter::BufferWriter()
 void BufferWriter::Write(const char *data, size_t length) {
   const size_t newUsedCount = bufferUsedCount + length;
   if (newUsedCount > bufferSize) {
+    if (bufferSize < 4) {
+      bufferSize = 4;
+    }
     do {
       bufferSize *= 2;
     } while (bufferSize < newUsedCount);
@@ -818,7 +822,11 @@ void BufferWriter::Write(const char *data, size_t length) {
 
 void BufferWriter::WriteByte(char c) {
   if (bufferUsedCount >= bufferSize) {
-    bufferSize *= 2;
+    if (bufferSize < 4) {
+      bufferSize = 4;
+    } else {
+      bufferSize *= 2;
+    }
     Reallocate();
   }
   buffer[bufferUsedCount++] = c;

@@ -1,15 +1,15 @@
 //---------------------------------------------------------------------------
 
 #include "keyboard_protocol.h"
+#include "javelin/ascii.h"
 #include "javelin/clamp.h"
 #include "javelin/console.h"
 #include "javelin/str.h"
-#include "javelin/unicode.h"
 
 //---------------------------------------------------------------------------
 
 bool KeyboardProtocol::Set(const char *commandLine) {
-  const char *keyboardProtocol = strchr(commandLine, ' ');
+  const char *keyboardProtocol = Str::FindFirst(commandLine, ' ');
   if (!keyboardProtocol) {
     Console::Printf("ERR No keyboard protocol specified\n\n");
     return false;
@@ -17,7 +17,7 @@ bool KeyboardProtocol::Set(const char *commandLine) {
 
   ++keyboardProtocol;
   int newDelay = 0;
-  if (Unicode::IsAsciiDigit(*keyboardProtocol)) {
+  if (Ascii::IsDecimalDigit(*keyboardProtocol)) {
     const char *p = Str::ParseInteger(&newDelay, keyboardProtocol, false);
     if (p) {
       if (*p) {

@@ -103,10 +103,11 @@ uint32_t HostLayout::GetUnicodeForScancode(uint32_t scanCode) const {
 }
 
 const ScriptByteCode *HostLayout::GetScript() const {
-  if (scriptOffset == 0) {
+  const uint32_t localOffset = scriptOffset;
+  if (localOffset == 0) {
     return (const ScriptByteCode *)UnicodeScript::EMPTY_SCRIPT;
   }
-  return (const ScriptByteCode *)(intptr_t(this) + scriptOffset);
+  return (const ScriptByteCode *)(intptr_t(this) + localOffset);
 }
 
 //---------------------------------------------------------------------------
@@ -137,7 +138,7 @@ bool HostLayouts::SetActiveLayout(const char *name) {
 
 void HostLayouts::SetHostLayout_Binding(void *context,
                                         const char *commandLine) {
-  const char *layoutName = strchr(commandLine, ' ');
+  const char *layoutName = Str::FindFirst(commandLine, ' ');
   if (!layoutName) {
     Console::Printf("ERR No host layout specified\n\n");
     return;

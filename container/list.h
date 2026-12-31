@@ -6,6 +6,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 //---------------------------------------------------------------------------
 
@@ -71,11 +72,12 @@ public:
     }
   }
   bool Remove(const T &v) {
+    T *data = (T *)buffer;
     for (size_t i = 0; i < count; ++i) {
-      if ((*this)[i] == v) {
+      if (data[i] == v) {
         --count;
-        for (; i < count; ++i) {
-          (*this)[i] = (*this)[i + 1];
+        if (i < count) {
+          memmove(&data[i], &data[i + 1], (count - i) * sizeof(T));
         }
         return true;
       }

@@ -35,6 +35,7 @@ enum class FlashWriteMode {
 class Flash {
 public:
   static bool IsUpdating() { return instance.writeInProgress; }
+  static void SetIsUpdating(bool value);
 
   // Sets all bits in the region to 1.
   static void EraseBlock(const void *target, size_t size);

@@ -24,10 +24,7 @@ public:
     return result;
   }
 
-  const T *operator->() const {
-    const T *p = (*this);
-    return p;
-  }
+  const T *operator->() const { return *this; }
 
   XipPointer operator+(int t) { return XipPointer(p + t); }
   XipPointer operator+(size_t t) { return XipPointer(p + t); }
@@ -46,6 +43,26 @@ public:
 
 private:
   const T *p;
+};
+
+//---------------------------------------------------------------------------
+
+template <typename T> class XipData {
+public:
+  XipData() = default;
+  constexpr XipData(T value) : value(value) {}
+
+#if defined(JAVELIN_PLATFORM_NRF5_SDK)
+  operator T() const volatile {
+    asm volatile("dsb" ::: "memory");
+    return value;
+  }
+#else
+  operator T() const { return value; }
+#endif
+
+private:
+  T value;
 };
 
 //---------------------------------------------------------------------------

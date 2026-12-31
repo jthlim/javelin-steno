@@ -1921,7 +1921,25 @@ constexpr StenoStroke NON_PHRASE_STROKES[] = {
 
 #include "jeff_phrasing_dictionary_generated.h"
 
+template <size_t SimpleCount, size_t FullCount>
+consteval JeffPhrasingStarterBitset BuildStarterBitset(
+    const JeffPhrasingSimpleStarter (&simpleStarters)[SimpleCount],
+    const JeffPhrasingFullStarter (&fullStarters)[FullCount]) {
+  JeffPhrasingStarterBitset result = {};
+  for (const JeffPhrasingSimpleStarter &starter : simpleStarters) {
+    const uint32_t index = (starter.stroke.GetKeyState() & 0xfe) >> 1;
+    result.bits[index >> 5] |= 1u << (index & 31);
+  }
+  for (const JeffPhrasingFullStarter &starter : fullStarters) {
+    const uint32_t index = (starter.stroke.GetKeyState() & 0xfe) >> 1;
+    result.bits[index >> 5] |= 1u << (index & 31);
+  }
+  return result;
+}
+
 constexpr JeffPhrasingDictionaryData JeffPhrasingDictionaryData::instance = {
+    .validStarterBitset = BuildStarterBitset(SIMPLE_STARTERS, FULL_STARTERS),
+
     .simpleStarters =
         {
             sizeof(SIMPLE_STARTERS) / sizeof(*SIMPLE_STARTERS),

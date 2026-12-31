@@ -111,8 +111,8 @@ void TimerManager::StartTimer(int32_t timerId, uint32_t interval,
 void TimerManager::ProcessTimers(uint32_t currentTime) {
   lastUpdateTime = currentTime;
 
-  for (size_t i = 0; i < timerCount; ++i) {
-    Timer &timer = timers[i];
+  for (size_t i = timerCount; i != 0;) {
+    Timer &timer = timers[--i];
     if (timer.ShouldTrigger(currentTime)) {
       timer.lastUpdateTime = currentTime;
 
@@ -124,13 +124,16 @@ void TimerManager::ProcessTimers(uint32_t currentTime) {
       // if the timer script adds it back, it triggers again.
       if (!isRepeating) {
         RemoveTimerIndex(i, currentTime);
-        --i;
       }
 
       handler->Run(id);
 
       if (!isRepeating) {
         handler->OnTimerRemovedFromManager();
+      }
+
+      if (i > timerCount) {
+        i = timerCount;
       }
     }
   }

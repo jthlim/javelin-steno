@@ -35,9 +35,9 @@ private:
   void AddMapDictionaryData(StenoReverseDictionaryLookup &lookup) const;
   void FilterResult(StenoReverseDictionaryLookup &lookup) const;
 
-  const uint8_t *FindFirstEntryWithPrefix(int c) const;
-
   void BuildIndex();
+  void BuildIndexRange(int lo, int hi, const uint8_t *left,
+                       const uint8_t *right);
 };
 
 //---------------------------------------------------------------------------

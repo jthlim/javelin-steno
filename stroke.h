@@ -69,37 +69,37 @@ struct StrokeBitIndex {
 
 struct StrokeMask {
   enum {
-    NUM = (uint32_t)1 << StrokeBitIndex::NUM,
-    SL = (uint32_t)1 << StrokeBitIndex::SL,
-    TL = (uint32_t)1 << StrokeBitIndex::TL,
-    KL = (uint32_t)1 << StrokeBitIndex::KL,
-    PL = (uint32_t)1 << StrokeBitIndex::PL,
-    WL = (uint32_t)1 << StrokeBitIndex::WL,
-    HL = (uint32_t)1 << StrokeBitIndex::HL,
-    RL = (uint32_t)1 << StrokeBitIndex::RL,
-    A = (uint32_t)1 << StrokeBitIndex::A,
-    O = (uint32_t)1 << StrokeBitIndex::O,
-    STAR = (uint32_t)1 << StrokeBitIndex::STAR,
-    E = (uint32_t)1 << StrokeBitIndex::E,
-    U = (uint32_t)1 << StrokeBitIndex::U,
-    FR = (uint32_t)1 << StrokeBitIndex::FR,
-    RR = (uint32_t)1 << StrokeBitIndex::RR,
-    PR = (uint32_t)1 << StrokeBitIndex::PR,
-    BR = (uint32_t)1 << StrokeBitIndex::BR,
-    LR = (uint32_t)1 << StrokeBitIndex::LR,
-    GR = (uint32_t)1 << StrokeBitIndex::GR,
-    TR = (uint32_t)1 << StrokeBitIndex::TR,
-    SR = (uint32_t)1 << StrokeBitIndex::SR,
-    DR = (uint32_t)1 << StrokeBitIndex::DR,
-    ZR = (uint32_t)1 << StrokeBitIndex::ZR,
-    CARET = (uint32_t)1 << StrokeBitIndex::CARET,
-    PLUS = (uint32_t)1 << StrokeBitIndex::PLUS,
+    NUM = 1u << StrokeBitIndex::NUM,
+    SL = 1u << StrokeBitIndex::SL,
+    TL = 1u << StrokeBitIndex::TL,
+    KL = 1u << StrokeBitIndex::KL,
+    PL = 1u << StrokeBitIndex::PL,
+    WL = 1u << StrokeBitIndex::WL,
+    HL = 1u << StrokeBitIndex::HL,
+    RL = 1u << StrokeBitIndex::RL,
+    A = 1u << StrokeBitIndex::A,
+    O = 1u << StrokeBitIndex::O,
+    STAR = 1u << StrokeBitIndex::STAR,
+    E = 1u << StrokeBitIndex::E,
+    U = 1u << StrokeBitIndex::U,
+    FR = 1u << StrokeBitIndex::FR,
+    RR = 1u << StrokeBitIndex::RR,
+    PR = 1u << StrokeBitIndex::PR,
+    BR = 1u << StrokeBitIndex::BR,
+    LR = 1u << StrokeBitIndex::LR,
+    GR = 1u << StrokeBitIndex::GR,
+    TR = 1u << StrokeBitIndex::TR,
+    SR = 1u << StrokeBitIndex::SR,
+    DR = 1u << StrokeBitIndex::DR,
+    ZR = 1u << StrokeBitIndex::ZR,
+    CARET = 1u << StrokeBitIndex::CARET,
+    PLUS = 1u << StrokeBitIndex::PLUS,
 
-    ALL_STENOTYPE = ((uint32_t)1 << StrokeBitIndex::STENOTYPE_COUNT) - 1,
+    ALL_STENOTYPE = (1u << StrokeBitIndex::STENOTYPE_COUNT) - 1,
     ALL_EXTENDED_STENOTYPE =
-        ((uint32_t)1 << StrokeBitIndex::EXTENDED_STENOTYPE_COUNT) - 1,
+        (1u << StrokeBitIndex::EXTENDED_STENOTYPE_COUNT) - 1,
 
-    SPECIAL = (uint32_t)1 << StrokeBitIndex::SPECIAL,
+    SPECIAL = 1u << StrokeBitIndex::SPECIAL,
   };
 };
 
@@ -150,7 +150,7 @@ public:
 
   StenoStroke operator~() const { return StenoStroke(~keyState); }
 
-  uint32_t GetKeyState() const { return keyState; }
+  constexpr uint32_t GetKeyState() const { return keyState; }
 
   uint32_t PopCount() const {
     return Bit<sizeof(keyState)>::PopCount(keyState);

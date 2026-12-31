@@ -172,7 +172,7 @@ void StenoEngine::UpdateAddTranslationModeTextBuffer(ConversionBuffer &buffer) {
                                      StenoSegmentBuilder::BUFFER_SIZE);
   buffer.segmentBuilder.CreateSegments(context, i);
   altTranslationHistory.UpdateDefinitionBoundaries(
-      i, segments, buffer.segmentBuilder.GetStrokes(0));
+      i, segments, buffer.segmentBuilder.GetStrokes(i));
 
   StenoTokenizer tokenizer(segments, 0, 0);
   buffer.keyCodeBuffer.Append(tokenizer, false);
@@ -270,7 +270,7 @@ bool StenoEngine::IsNewline(StenoStroke stroke) const {
   const char *text = lookup.GetText();
   bool result = false;
   for (const char *validNewline : VALID_NEWLINES) {
-    if (Str::IgnoreCaseEq(text, validNewline)) {
+    if (Str::AsciiIgnoreCaseEq(text, validNewline)) {
       result = true;
       break;
     }

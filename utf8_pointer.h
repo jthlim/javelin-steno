@@ -1,8 +1,14 @@
 //---------------------------------------------------------------------------
 
 #pragma once
-#include <stddef.h>
-#include <stdint.h>
+#include "str.h"
+
+//---------------------------------------------------------------------------
+
+class Utf8 {
+public:
+  static size_t Length(const char *p);
+};
 
 //---------------------------------------------------------------------------
 
@@ -52,19 +58,15 @@ public:
 
   bool IsEndOfString() const { return *p == '\0'; }
 
+  size_t ByteLength() const { return Str::Length(p); }
+  size_t CharacterLength() const { return Utf8::Length((const char *)p); }
+
 private:
   uint8_t *p;
 
   static const uint8_t DECODE_TABLE[];
 
   uint32_t Read() const;
-};
-
-//---------------------------------------------------------------------------
-
-class Utf8 {
-public:
-  static size_t Length(const char *p);
 };
 
 //---------------------------------------------------------------------------

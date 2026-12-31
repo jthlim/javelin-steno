@@ -1,6 +1,7 @@
 //---------------------------------------------------------------------------
 
 #pragma once
+#include <assert.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -106,6 +107,7 @@ public:
   }
 
   char *AdoptBuffer() {
+    assert(inlineBuffer == nullptr);
     char *returnValue = buffer;
     buffer = nullptr;
     bufferSize = 0;
@@ -123,6 +125,12 @@ public:
   bool IsEmpty() const { return bufferUsedCount == 0; }
   bool IsNotEmpty() const { return bufferUsedCount != 0; }
 
+  void Reset() { bufferUsedCount = 0; }
+  void Truncate(size_t count) {
+    assert(count <= bufferUsedCount);
+    bufferUsedCount = count;
+  }
+
 private:
   size_t bufferUsedCount;
   size_t bufferSize;
@@ -135,6 +143,9 @@ private:
 template <size_t N> class SmallBufferWriter : public BufferWriter {
 public:
   SmallBufferWriter() : BufferWriter(scratch, N) {}
+
+  char *AdoptBuffer() = delete;
+  char *TerminateStringAndAdoptBuffer() = delete;
 
 private:
   char scratch[N];

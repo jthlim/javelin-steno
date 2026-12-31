@@ -1,6 +1,7 @@
 //---------------------------------------------------------------------------
 
 #include "str.h"
+#include "ascii.h"
 #include "console.h"
 #include "unicode.h"
 #include "writer.h"
@@ -21,7 +22,7 @@ bool Str::IsSpace(const char *p) {
   if (p[0] == '~' && p[1] == '|') {
     p += 2;
   }
-  if (Unicode::IsWhitespace(*p)) {
+  if (Ascii::IsWhitespace(*p)) {
     ++p;
   } else if (p[0] == '\\' && (p[1] == 'n' || p[1] == 'r' || p[1] == 't' ||
                               p[1] == 'f' || p[1] == 'v')) {
@@ -29,7 +30,7 @@ bool Str::IsSpace(const char *p) {
   } else {
     return false;
   }
-  return p[0] == '^' && p[1] == '}';
+  return p[0] == '^' && p[1] == '}' && p[2] == '\0';
 }
 
 bool Str::IsWordSeparator(const char *p) {
@@ -62,14 +63,17 @@ bool Str::IsWordSeparator(const char *p) {
       return false;
     }
     if (pEnd[0] == '{') {
-      pEnd += 2;
+      if (pEnd - p < 2) {
+        return false;
+      }
+      pEnd -= 2;
       continue;
     }
 
     if (pEnd[0] != '^') {
       return false;
     }
-    if (pEnd[-1] == '{') {
+    if (pEnd > p && pEnd[-1] == '{') {
       pEnd--;
     }
     break;
@@ -89,6 +93,9 @@ bool Str::IsWordSeparator(const char *p) {
   while (p < pEnd) {
     switch (int c = *p++; c) {
     case '\\':
+      if (p >= pEnd) {
+        break;
+      }
       switch (c = *p++; c) {
       case '0':
       case 'e':
@@ -104,7 +111,7 @@ bool Str::IsWordSeparator(const char *p) {
       [[fallthrough]];
 
     default:
-      if (Unicode::IsWordCharacter(c)) {
+      if (Ascii::IsWordCharacter(c)) {
         return false;
       }
       break;
@@ -204,6 +211,48 @@ bool Str::ContainsKeyCode(const char *p) {
   }
 }
 
+#if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
+[[gnu::noinline]]
+const char *Str::FindFirst(const char *p, int needle) {
+  for (;;) {
+    const int c = *p++;
+    asm volatile("" : "+r"(p) : : "memory");
+    if (c == '\0') {
+      return nullptr;
+    }
+    if (c == needle) {
+      return p - 1;
+    }
+  }
+}
+#else
+const char *Str::FindFirst(const char *p, int needle) {
+  for (;;) {
+    const int c = *p++;
+    if (c == '\0') {
+      return nullptr;
+    }
+    if (c == needle) {
+      return p - 1;
+    }
+  }
+}
+#endif
+
+const char *Str::FindLast(const char *p, int needle) {
+  const char *result = nullptr;
+  for (;;) {
+    if (*p == needle) {
+      result = p;
+    }
+    if (*p == '\0') {
+      return result;
+    }
+    ++p;
+  }
+  return (char *)result;
+}
+
 [[gnu::noinline]] char *Str::Join(const char *const *data, size_t n) {
   char *result = (char *)malloc(64);
   char *d = result;
@@ -293,11 +342,11 @@ bool Str::HasSuffix(const char *p, const char *suffix) {
   return Eq(p + length - suffixLength, suffix, suffixLength);
 }
 
-bool Str::IgnoreCaseEq(const char *a, const char *b, size_t bLength) {
+bool Str::AsciiIgnoreCaseEq(const char *a, const char *b, size_t bLength) {
   while (bLength) {
     const uint32_t ca = *(uint8_t *)a++;
     const uint32_t cb = *(uint8_t *)b++;
-    if (Unicode::ToLower(ca) != cb) {
+    if (Ascii::ToLower(ca) != cb) {
       return false;
     }
     --bLength;
@@ -367,30 +416,30 @@ const char *Str::ParseInteger(int *result, const char *p, bool allowNegative) {
     ++p;
   }
 
-  int value = 0;
-  if (p[0] == '0' && p[1] == 'x' && Unicode::GetHexValue(p[2]) != -1) {
+  uint32_t value = 0;
+  if (p[0] == '0' && p[1] == 'x' && Ascii::GetHexValue(p[2]) != -1) {
     p += 2;
     for (;;) {
-      const int c = Unicode::GetHexValue(*p);
+      const int c = Ascii::GetHexValue(*p);
       if (c == -1) {
         break;
       }
       value = 16 * value + c;
       ++p;
     }
-  } else if (p[0] == '0' && p[1] == 'b' && Unicode::IsBinaryDigit(p[2])) {
+  } else if (p[0] == '0' && p[1] == 'b' && Ascii::IsBinaryDigit(p[2])) {
     p += 2;
     for (;;) {
-      const int c = Unicode::GetBinaryValue(*p);
+      const int c = Ascii::GetBinaryValue(*p);
       if (c == -1) {
         break;
       }
       value = 2 * value + c;
       ++p;
     }
-  } else if (Unicode::IsAsciiDigit(*p)) {
+  } else if (Ascii::IsDecimalDigit(*p)) {
     for (;;) {
-      const int c = Unicode::GetDecimalValue(*p);
+      const int c = Ascii::GetDecimalValue(*p);
       if (c == -1) {
         break;
       }
@@ -409,7 +458,7 @@ const char *Str::ParseInteger(int *result, const char *p, bool allowNegative) {
 int Str::ParseHexDigits(const char *p, size_t n) {
   int result = 0;
   for (size_t i = 0; i < n; ++i) {
-    const int c = Unicode::GetHexValue(p[i]);
+    const int c = Ascii::GetHexValue(p[i]);
     if (c == -1) {
       return -1;
     }
@@ -427,7 +476,7 @@ const char *Str::AdvanceToWordCharacter(const char *p) {
     if (*p == '\0') {
       return nullptr;
     }
-    if (Unicode::IsWordCharacter(*p)) {
+    if (Ascii::IsWordCharacter(*p)) {
       return p;
     }
     ++p;
@@ -436,7 +485,7 @@ const char *Str::AdvanceToWordCharacter(const char *p) {
 
 const char *Str::AdvanceToNonWordCharacter(const char *p) {
   for (;;) {
-    if (!Unicode::IsWordCharacter(*p)) {
+    if (!Ascii::IsWordCharacter(*p)) {
       return p;
     }
     ++p;
@@ -447,7 +496,7 @@ const char *Str::AdvanceToNonWordCharacter(const char *p) {
 const char *Str::ParseCommandLine(int *results, const char *commandLine,
                                   const ParseCommandLineInfo *info,
                                   size_t count) {
-  const char *p = strchr(commandLine, ' ');
+  const char *p = Str::FindFirst(commandLine, ' ');
 
   for (size_t i = 0; i < count; ++i) {
     if (!p || !*p) {
@@ -527,6 +576,13 @@ TEST_BEGIN("Str::IsWordSeparator returns correct results") {
   assert(Str::IsWordSeparator("{}@{^}"));
   assert(!Str::IsWordSeparator("{}-{^}"));
   assert(!Str::IsWordSeparator("{}"));
+  assert(Str::IsWordSeparator("{^@^}{}"));
+  assert(Str::IsWordSeparator("{^@^}{}{}"));
+  assert(!Str::IsWordSeparator("^}"));
+  assert(!Str::IsWordSeparator("^}{}"));
+  assert(!Str::IsWordSeparator("a{}"));
+  assert(!Str::IsWordSeparator("{a{}"));
+  assert(Str::IsWordSeparator("{^\\^}"));
 }
 TEST_END
 

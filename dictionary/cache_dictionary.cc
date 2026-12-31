@@ -107,8 +107,6 @@ StenoCacheDictionary::Lookup(const StenoDictionaryLookup &lookup) const {
 #endif
     return super::Lookup(lookup);
   }
-  // Call Internal method tagged as no-inline to avoid stack manipulations on
-  // lookup lengths that are too long.
   return LookupInternal(lookup);
 }
 

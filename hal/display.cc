@@ -1,6 +1,7 @@
 //---------------------------------------------------------------------------
 
 #include "display.h"
+#include "../button_script_manager.h"
 #include "rgb.h"
 
 //---------------------------------------------------------------------------
@@ -26,6 +27,16 @@
                                      const char *text) {}
 [[gnu::weak]] void Display::DrawRect(int displayId, int left, int top,
                                      int right, int bottom) {}
+[[gnu::weak]] void Display::DrawCircle(int displayId, int centerX, int centerY,
+                                       int radius, int lineThickness) {}
+[[gnu::weak]] void Display::DrawRoundedRect(int displayId, int left, int top,
+                                            int right, int bottom,
+                                            int cornerRadius,
+                                            int lineThickness) {}
+[[gnu::weak]] void Display::DrawWhenReady(int displayId, size_t scriptOffset) {
+  ButtonScriptManager::ExecuteScriptOffset(scriptOffset);
+}
+
 [[gnu::weak]] void Display::SetDrawColor(int displayId, int color) {}
 [[gnu::weak]] void Display::SetDrawColorRgb(int displayId, int r, int g,
                                             int b) {

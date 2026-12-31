@@ -390,7 +390,7 @@ void StenoKeyCodeBuffer::RepeatLastWordCount(int wordCount, int repeatCount) {
 
 void StenoKeyCodeBuffer::RetroQuotes(int wordCount, const char *startQuote,
                                      const char *endQuote) {
-  if (GetCount() == 0) {
+  if (GetCount() == 0 || wordCount == 0) {
     return;
   }
 
@@ -1051,6 +1051,9 @@ DateTime DateTimeTokenStore::Create(size_t tokenId) {
       entry.value = result;
       return result;
     }
+  }
+  if (store.IsFull()) {
+    store.RemoveFront();
   }
   store.Add(Entry{.key = tokenId, .value = result});
   return result;

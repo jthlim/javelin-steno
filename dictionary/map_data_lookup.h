@@ -58,9 +58,9 @@ struct StenoTextBlock {
                  "  uqsub8 %1, %1, %2       \n"
                  "  cmp %1, #0              \n"
                  "  beq 1b                  \n"
-                 : "+r"(p), "=r"(mask)
+                 : "+r"(p), "=&r"(mask)
                  : "r"(0xfefefefe)
-                 : "cc");
+                 : "cc", "memory");
 
     return (p + 4) - (__builtin_clz(mask) >> 3);
 #else
@@ -86,9 +86,9 @@ struct StenoTextBlock {
                  "  uqsub8 %1, %1, %2       \n"
                  "  cmp %1, #0              \n"
                  "  beq 1b                  \n"
-                 : "+r"(p), "=r"(mask)
+                 : "+r"(p), "=&r"(mask)
                  : "r"(0xfefefefe)
-                 : "cc");
+                 : "cc", "memory");
 
     return (p - 3) + (__builtin_clz(__builtin_bswap32((mask))) >> 3);
 #else

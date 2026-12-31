@@ -12,6 +12,9 @@ struct PoolAllocateData {
 
   void Reset(size_t blockSize);
   void *Allocate(size_t blockSize, size_t size);
+  void *RecoverBlock(size_t blockSize) const {
+    return data + sizeRemaining - blockSize;
+  }
 };
 
 //---------------------------------------------------------------------------
@@ -19,6 +22,7 @@ struct PoolAllocateData {
 template <typename T, size_t BLOCK_SIZE> class PoolAllocate {
 public:
   static void *operator new(size_t size) noexcept;
+  static void operator delete(void *) noexcept {}
 
   static void ResetPoolAllocator() { data.Reset(BLOCK_SIZE); }
 

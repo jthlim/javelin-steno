@@ -69,7 +69,7 @@ public:
 
   void CreateSegments(BuildSegmentContext &context,
                       size_t minimumStartOffset = 0) {
-    AddSegments(context, minimumStartOffset);
+    AddSegments(context, minimumStartOffset, count);
     if (context.lastSegmentCommand) {
       UpdateLastSegmentWithCommand(context, context.lastSegmentCommand);
     }
@@ -101,7 +101,8 @@ private:
   char *EscapeCommand(const char *p);
   void EscapeCommand(BufferWriter &writer, const char *p);
 
-  void AddSegments(BuildSegmentContext &context, size_t &offset);
+  void AddSegments(BuildSegmentContext &context, size_t &offset,
+                   size_t endOffset);
 
   void ResetStrokes(size_t offset, size_t length);
 
@@ -127,9 +128,11 @@ private:
                            size_t startingSegmentIndex, const char *format,
                            BufferWriter &output) const;
 
-  bool DirectLookup(BuildSegmentContext &context, size_t &offset);
+  bool DirectLookup(BuildSegmentContext &context, size_t &offset,
+                    size_t endOffset);
 
-  bool AutoSuffixLookup(BuildSegmentContext &context, size_t &offset);
+  bool AutoSuffixLookup(BuildSegmentContext &context, size_t &offset,
+                        size_t endOffset);
   void AddRawStroke(BuildSegmentContext &context, size_t &offset);
 
   void UpdateLastSegmentWithCommand(BuildSegmentContext &context,
@@ -139,7 +142,8 @@ private:
                               size_t startLength, size_t minimumLength);
 
   StenoSegment AutoSuffixTest(BuildSegmentContext &context,
-                              const StenoSegment &segment, size_t offset);
+                              const StenoSegment &segment, size_t offset,
+                              size_t endOffset);
 
   size_t GetFirstDefinitionBoundaryLength(size_t offset, size_t length) const;
 };

@@ -32,6 +32,7 @@ struct AssetDirectory : public JavelinMallocAllocate {
   bool IsValid() const;
   size_t GetAssetCount() const;
   const AssetEntry *GetAsset(const char *id) const;
+  const AssetEntry *GetAsset(const char *id, uint32_t hash) const;
 
   void ListAssets() const;
 

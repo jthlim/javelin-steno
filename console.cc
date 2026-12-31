@@ -1,11 +1,11 @@
 //---------------------------------------------------------------------------
 
 #include "console.h"
+#include "ascii.h"
 #include "bit_field.h"
 #include "button_script_manager.h"
 #include "console_input_buffer.h"
 #include "str.h"
-#include "unicode.h"
 #include <assert.h>
 #include <stdarg.h>
 #include <stddef.h>
@@ -258,8 +258,8 @@ void Console::HandleInput(const char *data, size_t length,
   // If the input starts with 'c##<space>', then treat it as channel input.
   bool hasPerPacketChannelId = HasPerPacketChannelId(connectionId);
   if (hasPerPacketChannelId) {
-    if (length > 4 && data[0] == 'c' && Unicode::IsAsciiDigit(data[1]) &&
-        Unicode::IsAsciiDigit(data[2]) && data[3] == ' ') {
+    if (length > 4 && data[0] == 'c' && Ascii::IsDecimalDigit(data[1]) &&
+        Ascii::IsDecimalDigit(data[2]) && data[3] == ' ') {
       channelId = 10 * (data[1] - '0') + data[2] - '0';
       channelHistory.Touch(channelId);
       data += 4;
@@ -278,8 +278,8 @@ void Console::HandleInput(const char *data, size_t length,
       size_t commandOffset = 0;
       if (!hasPerPacketChannelId) {
         if (channel->bufferCount > 4 && channel->buffer[0] == 'c' &&
-            Unicode::IsAsciiDigit(channel->buffer[1]) &&
-            Unicode::IsAsciiDigit(channel->buffer[2]) &&
+            Ascii::IsDecimalDigit(channel->buffer[1]) &&
+            Ascii::IsDecimalDigit(channel->buffer[2]) &&
             channel->buffer[3] == ' ') {
           channel->id =
               10 * (channel->buffer[1] - '0') + channel->buffer[2] - '0';
@@ -372,7 +372,7 @@ void Console::SendReinitialize() {
 
 // Used to flush the output buffer and ensure a stable connection.
 void Console::HelloCommand(void *context, const char *line) {
-  const char *suffix = strchr(line, ' ');
+  const char *suffix = Str::FindFirst(line, ' ');
   Printf("c%02d ID Hello%s\n\n", instance.AllocateChannelId(),
          suffix == nullptr ? "" : suffix);
 }
@@ -393,7 +393,7 @@ void Console::DisableEvents(void *context, const char *line) {
 }
 
 void Console::UpdateEvents(const char *line, bool value) {
-  const char *p = strchr(line, ' ');
+  const char *p = Str::FindFirst(line, ' ');
   if (!p) {
     Console::Printf("ERR No events specified\n\n");
     return;
@@ -486,12 +486,12 @@ TEST_BEGIN("Console should handle enable & disable events") {
     assert(!Console::IsEventEnabled((ConsoleEvent)i));
 
     console.HandleInput(
-        buffer, Str::Sprintf(buffer, "enable_events %s\n", EVENT_NAMES[i]),
+        buffer, Str::Sprintf(buffer, "enable_events %s\n", EVENT_DATA[i].name),
         ConnectionId::USB);
     assert(Console::IsEventEnabled((ConsoleEvent)i));
 
     console.HandleInput(
-        buffer, Str::Sprintf(buffer, "disable_events %s\n", EVENT_NAMES[i]),
+        buffer, Str::Sprintf(buffer, "disable_events %s\n", EVENT_DATA[i].name),
         ConnectionId::USB);
     assert(!Console::IsEventEnabled((ConsoleEvent)i));
   }

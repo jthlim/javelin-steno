@@ -220,7 +220,7 @@ JeffPhrasingDictionaryData::LookupReverseStructure(uint32_t hash) const {
 #define phrasingData JeffPhrasingDictionaryData::instance
 
 PhrasingParts DetermineParts(StenoStroke stroke) {
-  if ((stroke & SIMPLE_STARTER_MASK).IsEmpty()) {
+  if (!phrasingData.validStarterBitset.Test(stroke)) {
     return PhrasingParts::CreateInvalid();
   }
 
@@ -449,6 +449,7 @@ void StenoJeffPhrasingDictionary::RecurseCheckReverseLookup(
         }
       }
     }
+    return;
   }
 
   const uint32_t wordHash = Crc32::Hash(p, pEnd - p);
@@ -1783,6 +1784,8 @@ TEST_BEGIN("JeffPhrasing: Reverse lookups") {
   VerifyReverseLookup("I was going to", StenoStroke("SWREGTD"));
   VerifyReverseLookup("if you go", StenoStroke("STPAUG"));
   VerifyReverseLookup("but I considered", StenoStroke("SPWHEURBGDZ"));
+  VerifyReverseLookup("I go", StenoStroke("SWRG"));
+  VerifyReverseLookup("I go to", StenoStroke("SWRGT"));
   // spellchecker: enable
 }
 TEST_END

@@ -705,6 +705,20 @@ the button index, then underglow lights after.
 
   - Draws a rectangle using the current draw color
 
+- `func drawCircle(<displayId>, <centerX>, <centerY>, <radius>, <lineThickness>)`
+
+  - Draws a circle centered at (_centerX_, _centerY_) with the given _radius_
+    using the current draw color.
+  - _lineThickness_ extends inwards. If _lineThickness_ >= _radius_, the circle
+    is solid filled.
+
+- `func drawRoundedRect(<displayId>, <left>, <top>, <right>, <bottom>, <cornerRadius>, <lineThickness>)`
+
+  - Draws a rounded rectangle using the current draw color.
+  - _cornerRadius_ is clamped to half the minimum dimension of the rectangle.
+  - _lineThickness_ extends inwards. If _lineThickness_ is at least half the
+    minimum dimension, the rounded rectangle is solid filled.
+
 - `func DrawLuminanceRange(<displayId>, <x>, <y>, <data>, <minValue>, <maxValue>)`
   - Draws pixels on the screen when the pixel value is in range
     [_minValue_, _maxValue_).

@@ -337,7 +337,7 @@ const StenoDictionary *StenoEmilySymbolsDictionary::GetDictionaryForOutline(
 
 void StenoEmilySymbolsDictionary::ReverseLookup(
     StenoReverseDictionaryLookup &lookup) const {
-  if (lookup.definitionLength > 2 && lookup.definition[0] != '{') {
+  if (lookup.definitionLength > 3 && lookup.definition[0] != '{') {
     return;
   }
 
@@ -372,7 +372,7 @@ void StenoEmilySymbolsDictionary::ReverseLookup(
         return;
       }
     }
-    return;
+    ++index;
   }
 }
 

@@ -64,7 +64,7 @@ void SplitConsole::OnDataReceived(const void *data, size_t length) {
 //---------------------------------------------------------------------------
 
 void SplitConsole::PairBinding(void *context, const char *commandLine) {
-  const char *p = strchr(commandLine, ' ');
+  const char *p = Str::FindFirst(commandLine, ' ');
   if (!p) {
     Console::Printf("ERR Missing pair command\n\n");
     return;

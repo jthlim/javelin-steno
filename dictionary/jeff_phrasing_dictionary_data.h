@@ -179,7 +179,18 @@ struct JeffPhrasingReverseStructureEntry {
   uint32_t modeMask; // 1 = full, 2 = simple.
 };
 
+struct JeffPhrasingStarterBitset {
+  uint32_t bits[4];
+
+  constexpr bool Test(StenoStroke stroke) const {
+    const uint32_t index = (stroke.GetKeyState() & 0xfe) >> 1;
+    return (bits[index >> 5] & (1u << (index & 31))) != 0;
+  }
+};
+
 struct JeffPhrasingDictionaryData {
+  JeffPhrasingStarterBitset validStarterBitset;
+
   SizedList<JeffPhrasingSimpleStarter> simpleStarters;
 
   const JeffPhrasingPronoun *simplePronouns;

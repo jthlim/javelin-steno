@@ -1,6 +1,7 @@
 //---------------------------------------------------------------------------
 
 #pragma once
+#include "ascii.h"
 #include "key_code.h"
 #include "state.h"
 #include "unicode.h"
@@ -44,14 +45,12 @@ public:
   // Only for raw key codes.
   KeyCode::Value GetRawKeyCode() const { return (KeyCode::Value)rawKeyCode; }
 
-  bool IsWhitespace() const { return Unicode::IsWhitespace(unicode); } // *
-  bool IsLetter() const { return Unicode::IsLetter(unicode); }         // *
-  bool IsAsciiDigit() const { return Unicode::IsAsciiDigit(unicode); } // *
-  bool IsUnicode(uint32_t value) const { return unicode == value; }    // *
-  bool IsSpace() const { return unicode == ' '; }                      // *
-  bool IsWordCharacter() const {
-    return Unicode::IsWordCharacter(unicode);
-  } // *
+  bool IsWhitespace() const { return Ascii::IsWhitespace(unicode); }       // *
+  bool IsLetter() const { return Unicode::IsLetter(unicode); }             // *
+  bool IsAsciiDigit() const { return Ascii::IsDecimalDigit(unicode); }     // *
+  bool IsUnicode(uint32_t value) const { return unicode == value; }        // *
+  bool IsSpace() const { return unicode == ' '; }                          // *
+  bool IsWordCharacter() const { return Ascii::IsWordCharacter(unicode); } // *
 
   uint32_t GetUnicode() const { return isRawKeyCode ? 0 : unicode; }
   void SetUnicode(uint32_t x) { unicode = x; }

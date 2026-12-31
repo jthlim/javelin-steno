@@ -128,24 +128,22 @@ bool AnyStarPatternComponent::Match(const char *p,
                                     PatternContext &context) const {
   const PatternComponent *localNext = GetNext();
 
-  const char *start = p;
-  p = context.captures[8]; // p = end
+  uintptr_t start = uintptr_t(p);
+  uintptr_t t = uintptr_t(context.captures[8]); // p = end
 
-  if (hasEndAnchor) {
-    if (maximumLength != INFINITE_LENGTH) {
-      const char *startWithMaximumLength = p - maximumLength;
-      if (start < startWithMaximumLength) {
-        start = startWithMaximumLength;
-      }
+  if (maximumLength != INFINITE_LENGTH) {
+    const uintptr_t startWithMaximumLength = t - maximumLength;
+    if (start < startWithMaximumLength) {
+      start = startWithMaximumLength;
     }
-    p -= minimumLength;
   }
+  t -= minimumLength;
 
-  while (p >= start) {
-    if (localNext->Match(p, context)) {
+  while (t >= start) {
+    if (localNext->Match((const char *)t, context)) {
       return true;
     }
-    --p;
+    --t;
   }
   return false;
 }
@@ -158,16 +156,15 @@ void AnyStarPatternComponent::GenerateMetrics(
   hasProcessed = true;
 
   PatternRecurseContext dataContext;
-  hasEndAnchor = super::HasEndAnchor(dataContext);
-  if (!hasEndAnchor) {
-    minimumLength = 0;
-    maximumLength = INFINITE_LENGTH;
-    return;
-  }
+  const bool hasEndAnchor = super::HasEndAnchor(dataContext);
   dataContext.Reset();
   minimumLength = super::GetMinimumLength(dataContext);
-  dataContext.Reset();
-  maximumLength = super::GetMaximumLength(dataContext);
+  if (!hasEndAnchor) {
+    maximumLength = INFINITE_LENGTH;
+  } else {
+    dataContext.Reset();
+    maximumLength = super::GetMaximumLength(dataContext);
+  }
 
   super::GenerateMetrics(context);
 }

@@ -52,7 +52,7 @@ bool StenoKeyCodeEmitter::Process(const StenoKeyCode *previous,
     }
     if (context.shouldCombineUndo) {
       context.shouldCombineUndo = false;
-      context.UpdateModifiers(0);
+      context.ReleaseModifiers();
     }
     context.TapKey(KeyCode::BACKSPACE);
   }

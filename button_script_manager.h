@@ -83,9 +83,7 @@ public:
 
   void ExecuteByteCode(const ScriptByteCode *byteCode);
   void ExecuteScriptIndex(size_t index, uint32_t scriptTime,
-                          const intptr_t *parameters, size_t parameterCount) {
-    script.ExecuteScriptIndex(index, scriptTime, parameters, parameterCount);
-  }
+                          const intptr_t *parameters, size_t parameterCount);
 
   void CancelAllScriptsForByteCode(const ScriptByteCode *byteCode,
                                    size_t byteCodeSize) {
@@ -98,6 +96,9 @@ public:
   static void ExecuteScript(ButtonScriptId scriptId);
   static void ExecuteScript(ButtonScriptId scriptId, const intptr_t *parameters,
                             size_t parameterCount);
+  static void ExecuteScriptOffset(size_t scriptOffset);
+
+  static void UpdateShouldExecuteScripts();
   static ButtonScriptManager &GetInstance() { return container.value; }
 
   static void CallScript_Binding(void *context, const char *commandLine);
@@ -141,6 +142,7 @@ private:
   ButtonScriptManager(const uint8_t *scriptByteCode);
 
   bool isScriptValid;
+  bool shouldExecuteScripts;
   bool hasTickScript;
 
   // Controlled by scripts.

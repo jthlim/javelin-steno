@@ -30,7 +30,7 @@ public:
   GlobalDeferredDebounce(T initialState)
       : lastDebouncedState(initialState), lastState(initialState) {}
 
-  Debounced<T> Update(T input);
+  Debounced<T> Update(const T &input);
   void Set(T input) {
     lastState = input;
     lastDebouncedState = input;
@@ -52,7 +52,7 @@ private:
 //---------------------------------------------------------------------------
 
 template <typename T, uint32_t MS>
-Debounced<T> GlobalDeferredDebounce<T, MS>::Update(T input) {
+Debounced<T> GlobalDeferredDebounce<T, MS>::Update(const T &input) {
   uint32_t currentTime = Clock::GetMilliseconds();
 
   if (input != lastState) {
@@ -62,7 +62,6 @@ Debounced<T> GlobalDeferredDebounce<T, MS>::Update(T input) {
   }
 
   if (input == lastDebouncedState) {
-    lastState = input;
     return Debounced<T>(false, lastDebouncedState);
   }
 

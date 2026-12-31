@@ -4,7 +4,7 @@
 #include "../container/list.h"
 #include "../orthography.h"
 #include "../pattern.h"
-#include "../xip_pointer.h"
+#include "../xip.h"
 #include "dictionary.h"
 #include "map_data_lookup.h"
 #include <assert.h>
@@ -38,7 +38,7 @@ struct StenoReverseSuffixDictionary::ReverseSuffix {
 //---------------------------------------------------------------------------
 
 struct StenoReverseSuffixDictionary::ReverseLookupContext {
-  size_t characterIndex = 0;
+  ptrdiff_t characterIndex = 0;
   const Suffix *left;
   const Suffix *right;
 

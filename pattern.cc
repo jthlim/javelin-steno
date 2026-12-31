@@ -357,6 +357,9 @@ const char *Pattern::FindLiteralEnd(const char *p) {
       if (p[1] == '\0') {
         return p + 1;
       }
+      if ('1' <= p[1] && p[1] <= '3') {
+        return p;
+      }
       previous = p;
       p += 2;
       break;
@@ -410,50 +413,70 @@ Pattern::BuildResult Pattern::ParseQuantifier(BuildContext &c,
 //---------------------------------------------------------------------------
 
 PatternMatch Pattern::Match(const char *text, size_t length) const {
+  if (length < minimumLength) {
+    PatternMatch result;
+    result.match = false;
+    return result;
+  }
+
   const PatternQuickReject textReject(text);
   if (!textReject.IsPossibleMatch(quickReject)) {
     PatternMatch result;
     result.match = false;
     return result;
-  } else {
-    return MatchBypassingQuickReject(text, length);
   }
+
+  return MatchInternal(text, length);
 }
 
 PatternMatch Pattern::MatchBypassingQuickReject(const char *text,
                                                 size_t length) const {
-  PatternMatch result;
   if (length < minimumLength) {
+    PatternMatch result;
     result.match = false;
-  } else {
-    result.end = text + length;
+    return result;
+  }
 
-    // This code is in the hot path.
-    // Expand this to avoid calls to __wrap_memset on rp2040.
-    result.captures[2] = nullptr;
-    result.captures[3] = nullptr;
-    result.captures[4] = nullptr;
-    result.captures[5] = nullptr;
-    result.captures[6] = nullptr;
-    result.captures[7] = nullptr;
+  return MatchInternal(text, length);
+}
+
+PatternMatch Pattern::MatchInternal(const char *text, size_t length) const {
+  PatternMatch result;
+  result.end = text + length;
+
+  // This code is in the hot path.
+  // Expand this to avoid calls to __wrap_memset on rp2040.
+  result.captures[2] = nullptr;
+  result.captures[3] = nullptr;
+  result.captures[4] = nullptr;
+  result.captures[5] = nullptr;
+  result.captures[6] = nullptr;
+  result.captures[7] = nullptr;
 
 #if JAVELIN_USE_PATTERN_JIT
-    result.match = matchMethod(text, result.captures, text);
+  result.match = matchMethod(text, result.captures, text);
 #else
-    PatternContext context = {
-        .start = text,
-        .captures = result.captures,
-    };
-    result.match = root->Match(text, context);
+  PatternContext context = {
+      .start = text,
+      .captures = result.captures,
+  };
+  result.match = root->Match(text, context);
 #endif
-  }
   return result;
 }
 
 PatternMatch Pattern::Search(const char *text, size_t length) const {
   PatternMatch result;
   result.match = false;
+  result.captures[2] = nullptr;
+  result.captures[3] = nullptr;
+  result.captures[4] = nullptr;
+  result.captures[5] = nullptr;
+  result.captures[6] = nullptr;
+  result.captures[7] = nullptr;
+
   if (length >= minimumLength) {
+
     result.end = text + length;
     const char *searchEnd = result.end - minimumLength;
 #if JAVELIN_USE_PATTERN_JIT
@@ -476,34 +499,67 @@ PatternMatch Pattern::Search(const char *text, size_t length) const {
 
 //---------------------------------------------------------------------------
 
-char *PatternMatch::Replace(const char *format) const {
-  assert(match);
-
-  char *buffer = (char *)malloc(256);
-  char *d = buffer;
+size_t PatternMatch::DetermineReplacementLength(const char *format) const {
+  size_t length = 0;
   for (;;) {
-    switch (*format) {
+    switch (*format++) {
     case '\0':
-      *d++ = '\0';
-      assert(d <= buffer + 256);
-      return (char *)realloc(buffer, d - buffer);
+      return length;
 
     case '\\': {
-      ++format;
-      const int index = *format - '0';
-      ++format;
+      if (*format == '\0') {
+        return length;
+      }
+      const int index = *format++ - '0';
       assert(0 <= index && index < 4);
       const char *start = captures[index * 2];
       const char *end = captures[index * 2 + 1];
-      memcpy(d, start, end - start);
-      d += end - start;
+      length += end - start;
     } break;
 
     default:
-      *d++ = *format++;
+      ++length;
       break;
     }
   }
+}
+
+void PatternMatch::Replace(char *buffer, const char *format) const {
+  char *d = buffer;
+  for (;;) {
+    switch (int c = *format++; c) {
+    case '\0':
+      *d = '\0';
+      return;
+
+    case '\\': {
+      if (*format == '\0') {
+        *d = '\0';
+        return;
+      }
+      const int index = *format++ - '0';
+      assert(0 <= index && index < 4);
+      const char *start = captures[index * 2];
+      const char *end = captures[index * 2 + 1];
+      const size_t captureLength = end - start;
+      memcpy(d, start, captureLength);
+      d += captureLength;
+    } break;
+
+    default:
+      *d++ = c;
+      break;
+    }
+  }
+}
+
+char *PatternMatch::Replace(const char *format) const {
+  assert(match);
+
+  const size_t length = DetermineReplacementLength(format);
+  char *buffer = (char *)malloc(length + 1);
+  Replace(buffer, format);
+  return buffer;
 }
 
 //---------------------------------------------------------------------------
@@ -569,6 +625,10 @@ TEST_BEGIN("Pattern: BackReference Test") {
   char *t1 = pattern.Match("planned").Replace("\\1");
   assert(Str::Eq(t1, "plan"));
   free(t1);
+
+  const Pattern patternAfterLiteral = Pattern::Compile("(a)b\\1");
+  assert(patternAfterLiteral.Match("aba").match);
+  assert(!patternAfterLiteral.Match("ab1").match);
 }
 TEST_END
 

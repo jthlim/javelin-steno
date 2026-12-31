@@ -16,9 +16,6 @@ struct PatternMatch {
   bool match;
 
   // 4 pairs of begin and end capture pointers.
-  //
-  // Captures will be left uninitialized if there's no capture group for
-  // that index.
   const char *captures[8];
 
   // This is input, but stored here for quick access.
@@ -31,6 +28,10 @@ struct PatternMatch {
   }
 
   friend class Pattern;
+
+private:
+  size_t DetermineReplacementLength(const char *format) const;
+  void Replace(char *buffer, const char *format) const;
 };
 
 // Super simple regex implementation tailored to embedded steno.
@@ -105,6 +106,8 @@ private:
   static BuildResult ParseQuantifier(BuildContext &c, const BuildResult &atom);
 
   static const char *FindLiteralEnd(const char *p);
+
+  PatternMatch MatchInternal(const char *text, size_t length) const;
 };
 
 //---------------------------------------------------------------------------

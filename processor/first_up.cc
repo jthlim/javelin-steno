@@ -17,8 +17,10 @@ void StenoFirstUp::Process(const StenoKeyState &value, StenoAction action) {
   case StenoAction::RELEASE:
     if (wasLastEventAPress) {
       wasLastEventAPress = false;
-      // Trigger the stroke from before the release.
-      super::Process(pressedKeyState, StenoAction::TRIGGER);
+      if (pressedKeyState.IsNotEmpty()) {
+        // Trigger the stroke from before the release.
+        super::Process(pressedKeyState, StenoAction::TRIGGER);
+      }
     }
     break;
 

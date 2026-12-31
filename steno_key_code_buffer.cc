@@ -171,7 +171,7 @@ void StenoKeyCodeBuffer::AppendTextNoCaseModeOverride(const char *p,
 bool StenoKeyCodeBuffer::IsGlue(const char *p, const char *pEnd) {
   // Pure digits are considered glue.
   while (p < pEnd) {
-    if (!Unicode::IsAsciiDigit(*p++)) {
+    if (!Ascii::IsDecimalDigit(*p++)) {
       return false;
     }
   }
@@ -461,18 +461,15 @@ void StenoKeyCodeBuffer::ProcessOrthographicSuffix(const char *text,
 
   currentOutput = start;
 
-  char *pWord = word;
-  char *pScratchPad = orthographicScratchPad;
+  Utf8Pointer pWord(word);
+  Utf8Pointer pScratchPad(orthographicScratchPad);
 
   // Skip the unchanged prefixes -- this preserves camelCasing when suffixes are
   // added.
   StenoCaseMode caseMode = StenoCaseMode::NORMAL;
-  while (*pWord && *pScratchPad && *pWord == *pScratchPad) {
-    // Skip utf8 suffix characters.
-    if ((*pWord & 0xc0) != 0x80) {
-      caseMode = currentOutput->GetOutputCaseMode();
-      ++currentOutput;
-    }
+  while (!pWord.IsEndOfString() && *pWord == *pScratchPad) {
+    caseMode = currentOutput->GetOutputCaseMode();
+    ++currentOutput;
     ++pWord;
     ++pScratchPad;
   }
@@ -480,7 +477,8 @@ void StenoKeyCodeBuffer::ProcessOrthographicSuffix(const char *text,
     state.caseMode = GetNextLetterCaseMode(caseMode);
   }
 
-  AppendTextNoCaseModeOverride(pWord, Str::Length(pWord), state.caseMode);
+  AppendTextNoCaseModeOverride(pWord.GetRawPointer(), pWord.ByteLength(),
+                               state.caseMode);
   state.caseMode = state.GetNextWordCaseMode();
 
   free(word);
@@ -689,6 +687,39 @@ TEST_BEGIN("StenoKeyCodeBuffer \\unnnn surrogate pairs test") {
   assert(buffer->buffer[0].GetUnicode() == 'a');
   assert(buffer->buffer[1].GetUnicode() == 0x1f600);
   assert(buffer->buffer[2].GetUnicode() == 'c');
+
+  delete buffer;
+}
+TEST_END
+
+TEST_BEGIN("StenoKeyCodeBuffer UTF-8 orthographic suffix test") {
+  static constexpr StenoOrthographyRule rules[] = {
+      {"^(.*)\xc3\xa9 \\^s$", "\\1\xc3\xa8s"},
+  };
+  static const StenoOrthography testOrtho = {
+      .rules = {1, rules},
+      .aliases = {0, nullptr},
+      .autoSuffixMask = StenoStroke(0),
+      .autoSuffixes = {0, nullptr},
+      .reverseAutoSuffixes = {0, nullptr},
+      .reverseSuffixes = {0, nullptr},
+  };
+  StenoCompiledOrthography compiledOrthography(testOrtho);
+
+  StenoKeyCodeBuffer *buffer = new StenoKeyCodeBuffer();
+  buffer->Prepare(&compiledOrthography, nullptr);
+  buffer->Reset();
+  buffer->state.joinNext = true;
+
+  // "caf\xc3\xa9" ("café") -> rule replaces "é" (0xC3 0xA9) with
+  // "è" (0xC3 0xA8) + "s".
+  const char *word = "caf\xc3\xa9";
+  buffer->ProcessText(word, word + Str::Length(word));
+  buffer->ProcessOrthographicSuffix("s", 1);
+
+  char *result = buffer->ToString();
+  assert(Str::Eq(result, "caf\xc3\xa8s"));
+  free(result);
 
   delete buffer;
 }

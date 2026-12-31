@@ -37,30 +37,46 @@ struct JeffModifiersData {
 };
 static_assert(sizeof(JeffModifiersData) == 8);
 
-const JeffModifiersData DATA[] = {
+static constexpr JeffModifiersData DATA[] = {
     {
-        .keyState = StrokeMask::A,
-        .keyCode = KeyCode::A,
+        .keyState = StrokeMask::SL,
+        .keyCode = KeyCode::S,
     },
     {
-        .keyState = StrokeMask::PL | StrokeMask::WL,
-        .keyCode = KeyCode::B,
+        .keyState = StrokeMask::TL,
+        .keyCode = KeyCode::T,
     },
     {
-        .keyState = StrokeMask::KL | StrokeMask::RL,
-        .keyCode = KeyCode::C,
+        .keyState = StrokeMask::KL,
+        .keyCode = KeyCode::K,
     },
     {
         .keyState = StrokeMask::TL | StrokeMask::KL,
         .keyCode = KeyCode::D,
     },
     {
-        .keyState = StrokeMask::E,
-        .keyCode = KeyCode::E,
+        .keyState = StrokeMask::PL,
+        .keyCode = KeyCode::P,
     },
     {
         .keyState = StrokeMask::TL | StrokeMask::PL,
         .keyCode = KeyCode::F,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::PL,
+        .keyCode = KeyCode::X,
+    },
+    {
+        .keyState = StrokeMask::WL,
+        .keyCode = KeyCode::W,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::WL,
+        .keyCode = KeyCode::Q,
+    },
+    {
+        .keyState = StrokeMask::PL | StrokeMask::WL,
+        .keyCode = KeyCode::B,
     },
     {
         .keyState =
@@ -68,25 +84,13 @@ const JeffModifiersData DATA[] = {
         .keyCode = KeyCode::G,
     },
     {
+        .keyState = StrokeMask::SL | StrokeMask::TL | StrokeMask::KL |
+                    StrokeMask::PL | StrokeMask::WL,
+        .keyCode = KeyCode::Z,
+    },
+    {
         .keyState = StrokeMask::HL,
         .keyCode = KeyCode::H,
-    },
-    {
-        .keyState = StrokeMask::E | StrokeMask::U,
-        .keyCode = KeyCode::I,
-    },
-    {
-        .keyState =
-            StrokeMask::SL | StrokeMask::KL | StrokeMask::WL | StrokeMask::RL,
-        .keyCode = KeyCode::J,
-    },
-    {
-        .keyState = StrokeMask::KL,
-        .keyCode = KeyCode::K,
-    },
-    {
-        .keyState = StrokeMask::HL | StrokeMask::RL,
-        .keyCode = KeyCode::L,
     },
     {
         .keyState = StrokeMask::PL | StrokeMask::HL,
@@ -97,71 +101,73 @@ const JeffModifiersData DATA[] = {
         .keyCode = KeyCode::N,
     },
     {
-        .keyState = StrokeMask::O,
-        .keyCode = KeyCode::O,
-    },
-    {
-        .keyState = StrokeMask::PL,
-        .keyCode = KeyCode::P,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::WL,
-        .keyCode = KeyCode::Q,
-    },
-    {
         .keyState = StrokeMask::RL,
         .keyCode = KeyCode::R,
-    },
-    {
-        .keyState = StrokeMask::SL,
-        .keyCode = KeyCode::S,
-    },
-    {
-        .keyState = StrokeMask::TL,
-        .keyCode = KeyCode::T,
-    },
-    {
-        .keyState = StrokeMask::U,
-        .keyCode = KeyCode::U,
     },
     {
         .keyState = StrokeMask::SL | StrokeMask::RL,
         .keyCode = KeyCode::V,
     },
     {
-        .keyState = StrokeMask::WL,
-        .keyCode = KeyCode::W,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::PL,
-        .keyCode = KeyCode::X,
+        .keyState = StrokeMask::KL | StrokeMask::RL,
+        .keyCode = KeyCode::C,
     },
     {
         .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::RL,
         .keyCode = KeyCode::Y,
     },
     {
-        .keyState = StrokeMask::SL | StrokeMask::TL | StrokeMask::KL |
-                    StrokeMask::PL | StrokeMask::WL,
-        .keyCode = KeyCode::Z,
+        .keyState =
+            StrokeMask::SL | StrokeMask::KL | StrokeMask::WL | StrokeMask::RL,
+        .keyCode = KeyCode::J,
     },
-
-    // Navigation layer.
     {
-        .keyState = StrokeMask::PL | StrokeMask::LR,
-        .keyCode = KeyCode::UP,
+        .keyState = StrokeMask::HL | StrokeMask::RL,
+        .keyCode = KeyCode::L,
+    },
+    {
+        .keyState = StrokeMask::A,
+        .keyCode = KeyCode::A,
+    },
+    {
+        .keyState = StrokeMask::O,
+        .keyCode = KeyCode::O,
+    },
+    {
+        .keyState = StrokeMask::E,
+        .keyCode = KeyCode::E,
+    },
+    {
+        .keyState = StrokeMask::U,
+        .keyCode = KeyCode::U,
+    },
+    {
+        .keyState = StrokeMask::E | StrokeMask::U,
+        .keyCode = KeyCode::I,
+    },
+    {
+        .keyState = StrokeMask::TL | StrokeMask::LR,
+        .keyCode = KeyCode::BACKSPACE,
     },
     {
         .keyState = StrokeMask::KL | StrokeMask::LR,
         .keyCode = KeyCode::LEFT,
     },
     {
+        .keyState = StrokeMask::TL | StrokeMask::KL | StrokeMask::LR,
+        .keyCode = KeyCode::HOME,
+    },
+    {
+        .keyState = StrokeMask::PL | StrokeMask::LR,
+        .keyCode = KeyCode::UP,
+    },
+    {
         .keyState = StrokeMask::WL | StrokeMask::LR,
         .keyCode = KeyCode::DOWN,
     },
     {
-        .keyState = StrokeMask::RL | StrokeMask::LR,
-        .keyCode = KeyCode::RIGHT,
+        .keyState = StrokeMask::HL | StrokeMask::LR,
+        .keyCode = KeyCode::DELETE,
     },
     {
         .keyState =
@@ -169,53 +175,44 @@ const JeffModifiersData DATA[] = {
         .keyCode = KeyCode::PAGE_UP,
     },
     {
+        .keyState = StrokeMask::RL | StrokeMask::LR,
+        .keyCode = KeyCode::RIGHT,
+    },
+    {
         .keyState =
             StrokeMask::KL | StrokeMask::WL | StrokeMask::RL | StrokeMask::LR,
         .keyCode = KeyCode::PAGE_DOWN,
-    },
-    {
-        .keyState = StrokeMask::TL | StrokeMask::KL | StrokeMask::LR,
-        .keyCode = KeyCode::HOME,
     },
     {
         .keyState = StrokeMask::HL | StrokeMask::RL | StrokeMask::LR,
         .keyCode = KeyCode::END,
     },
     {
-        .keyState = StrokeMask::TL | StrokeMask::LR,
-        .keyCode = KeyCode::BACKSPACE,
+        .keyState = StrokeMask::KL | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::DOT,
     },
-    {
-        .keyState = StrokeMask::HL | StrokeMask::LR,
-        .keyCode = KeyCode::DELETE,
-    },
-
-    // Keys layer.
     {
         .keyState =
             StrokeMask::TL | StrokeMask::KL | StrokeMask::U | StrokeMask::LR,
         .keyCode = KeyCode::ESC,
     },
     {
-        .keyState =
-            StrokeMask::HL | StrokeMask::RL | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::TAB,
-    },
-    {
-        .keyState = StrokeMask::HL | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::APOSTROPHE,
-    },
-    {
         .keyState = StrokeMask::PL | StrokeMask::U | StrokeMask::LR,
         .keyCode = KeyCode::GRAVE,
     },
     {
-        .keyState = StrokeMask::KL | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::DOT,
+        .keyState =
+            StrokeMask::KL | StrokeMask::PL | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::SLASH,
     },
     {
         .keyState = StrokeMask::WL | StrokeMask::U | StrokeMask::LR,
         .keyCode = KeyCode::COMMA,
+    },
+    {
+        .keyState =
+            StrokeMask::TL | StrokeMask::WL | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::BACKSLASH,
     },
     {
         .keyState =
@@ -228,24 +225,13 @@ const JeffModifiersData DATA[] = {
         .keyCode = KeyCode::EQUAL,
     },
     {
+        .keyState = StrokeMask::HL | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::APOSTROPHE,
+    },
+    {
         .keyState =
             StrokeMask::PL | StrokeMask::HL | StrokeMask::U | StrokeMask::LR,
         .keyCode = KeyCode::MINUS,
-    },
-    {
-        .keyState =
-            StrokeMask::WL | StrokeMask::RL | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::SPACE,
-    },
-    {
-        .keyState =
-            StrokeMask::KL | StrokeMask::PL | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::SLASH,
-    },
-    {
-        .keyState =
-            StrokeMask::TL | StrokeMask::WL | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::BACKSLASH,
     },
     {
         .keyState = StrokeMask::TL | StrokeMask::PL | StrokeMask::HL |
@@ -253,55 +239,28 @@ const JeffModifiersData DATA[] = {
         .keyCode = KeyCode::L_BRACKET,
     },
     {
+        .keyState =
+            StrokeMask::WL | StrokeMask::RL | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::SPACE,
+    },
+    {
         .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::RL |
                     StrokeMask::U | StrokeMask::LR,
         .keyCode = KeyCode::R_BRACKET,
+    },
+    {
+        .keyState =
+            StrokeMask::HL | StrokeMask::RL | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::TAB,
     },
     {
         .keyState = StrokeMask::WL | StrokeMask::HL | StrokeMask::RL |
                     StrokeMask::U | StrokeMask::LR,
         .keyCode = KeyCode::ENTER,
     },
-
-    // Number layer.
     {
         .keyState = StrokeMask::E | StrokeMask::U | StrokeMask::LR,
         .keyCode = KeyCode::_0,
-    },
-    {
-        .keyState =
-            StrokeMask::RL | StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::_1,
-    },
-    {
-        .keyState =
-            StrokeMask::WL | StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::_2,
-    },
-    {
-        .keyState = StrokeMask::WL | StrokeMask::RL | StrokeMask::E |
-                    StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::_3,
-    },
-    {
-        .keyState =
-            StrokeMask::KL | StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::_4,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::RL | StrokeMask::E |
-                    StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::_5,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::E |
-                    StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::_6,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::RL |
-                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::_7,
     },
     {
         .keyState =
@@ -309,52 +268,14 @@ const JeffModifiersData DATA[] = {
         .keyCode = KeyCode::_8,
     },
     {
-        .keyState = StrokeMask::SL | StrokeMask::RL | StrokeMask::E |
-                    StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::_9,
+        .keyState =
+            StrokeMask::KL | StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::_4,
     },
-
-    // Num pad numbers.
     {
         .keyState =
             StrokeMask::PL | StrokeMask::E | StrokeMask::U | StrokeMask::LR,
         .keyCode = KeyCode::KP_0,
-    },
-    {
-        .keyState = StrokeMask::RL | StrokeMask::PL | StrokeMask::E |
-                    StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::KP_1,
-    },
-    {
-        .keyState = StrokeMask::WL | StrokeMask::PL | StrokeMask::E |
-                    StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::KP_2,
-    },
-    {
-        .keyState = StrokeMask::WL | StrokeMask::RL | StrokeMask::PL |
-                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::KP_3,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::PL | StrokeMask::E |
-                    StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::KP_4,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::RL | StrokeMask::PL |
-                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::KP_5,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::PL |
-                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::KP_6,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::RL |
-                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
-                    StrokeMask::LR,
-        .keyCode = KeyCode::KP_7,
     },
     {
         .keyState = StrokeMask::SL | StrokeMask::PL | StrokeMask::E |
@@ -362,73 +283,19 @@ const JeffModifiersData DATA[] = {
         .keyCode = KeyCode::KP_8,
     },
     {
-        .keyState = StrokeMask::SL | StrokeMask::RL | StrokeMask::PL |
-                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::KP_9,
-    },
-
-    // Function key layers.
-    {
-        .keyState = StrokeMask::RL | StrokeMask::TL | StrokeMask::PL |
-                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::F1,
-    },
-    {
-        .keyState = StrokeMask::WL | StrokeMask::TL | StrokeMask::PL |
-                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::F2,
-    },
-    {
-        .keyState = StrokeMask::WL | StrokeMask::RL | StrokeMask::TL |
-                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
-                    StrokeMask::LR,
-        .keyCode = KeyCode::F3,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::TL | StrokeMask::PL |
-                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::F4,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::RL | StrokeMask::TL |
-                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
-                    StrokeMask::LR,
-        .keyCode = KeyCode::F5,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::TL |
-                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
-                    StrokeMask::LR,
-        .keyCode = KeyCode::F6,
-    },
-    {
-        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::RL |
-                    StrokeMask::TL | StrokeMask::PL | StrokeMask::E |
-                    StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::F7,
-    },
-    {
         .keyState = StrokeMask::SL | StrokeMask::TL | StrokeMask::PL |
                     StrokeMask::E | StrokeMask::U | StrokeMask::LR,
         .keyCode = KeyCode::F8,
     },
     {
-        .keyState = StrokeMask::SL | StrokeMask::RL | StrokeMask::TL |
-                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
-                    StrokeMask::LR,
-        .keyCode = KeyCode::F9,
-    },
-    {
-        .keyState = StrokeMask::SL | StrokeMask::WL | StrokeMask::TL |
-                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
-                    StrokeMask::LR,
-        .keyCode = KeyCode::F10,
-    },
-    {
-        .keyState = StrokeMask::SL | StrokeMask::WL | StrokeMask::RL |
-                    StrokeMask::TL | StrokeMask::PL | StrokeMask::E |
+        .keyState = StrokeMask::KL | StrokeMask::PL | StrokeMask::E |
                     StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::F11,
+        .keyCode = KeyCode::KP_4,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::TL | StrokeMask::PL |
+                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::F4,
     },
     {
         .keyState = StrokeMask::SL | StrokeMask::KL | StrokeMask::TL |
@@ -437,10 +304,41 @@ const JeffModifiersData DATA[] = {
         .keyCode = KeyCode::F12,
     },
     {
-        .keyState = StrokeMask::SL | StrokeMask::KL | StrokeMask::RL |
-                    StrokeMask::TL | StrokeMask::PL | StrokeMask::E |
+        .keyState =
+            StrokeMask::WL | StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::_2,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::E |
                     StrokeMask::U | StrokeMask::LR,
-        .keyCode = KeyCode::F13,
+        .keyCode = KeyCode::_6,
+    },
+    {
+        .keyState = StrokeMask::WL | StrokeMask::PL | StrokeMask::E |
+                    StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::KP_2,
+    },
+    {
+        .keyState = StrokeMask::WL | StrokeMask::TL | StrokeMask::PL |
+                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::F2,
+    },
+    {
+        .keyState = StrokeMask::SL | StrokeMask::WL | StrokeMask::TL |
+                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
+                    StrokeMask::LR,
+        .keyCode = KeyCode::F10,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::PL |
+                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::KP_6,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::TL |
+                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
+                    StrokeMask::LR,
+        .keyCode = KeyCode::F6,
     },
     {
         .keyState = StrokeMask::SL | StrokeMask::KL | StrokeMask::WL |
@@ -449,12 +347,115 @@ const JeffModifiersData DATA[] = {
         .keyCode = KeyCode::F14,
     },
     {
+        .keyState =
+            StrokeMask::RL | StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::_1,
+    },
+    {
+        .keyState = StrokeMask::SL | StrokeMask::RL | StrokeMask::E |
+                    StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::_9,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::RL | StrokeMask::E |
+                    StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::_5,
+    },
+    {
+        .keyState = StrokeMask::RL | StrokeMask::PL | StrokeMask::E |
+                    StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::KP_1,
+    },
+    {
+        .keyState = StrokeMask::SL | StrokeMask::RL | StrokeMask::PL |
+                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::KP_9,
+    },
+    {
+        .keyState = StrokeMask::RL | StrokeMask::TL | StrokeMask::PL |
+                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::F1,
+    },
+    {
+        .keyState = StrokeMask::SL | StrokeMask::RL | StrokeMask::TL |
+                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
+                    StrokeMask::LR,
+        .keyCode = KeyCode::F9,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::RL | StrokeMask::PL |
+                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::KP_5,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::RL | StrokeMask::TL |
+                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
+                    StrokeMask::LR,
+        .keyCode = KeyCode::F5,
+    },
+    {
+        .keyState = StrokeMask::SL | StrokeMask::KL | StrokeMask::RL |
+                    StrokeMask::TL | StrokeMask::PL | StrokeMask::E |
+                    StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::F13,
+    },
+    {
+        .keyState = StrokeMask::WL | StrokeMask::RL | StrokeMask::E |
+                    StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::_3,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::RL |
+                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::_7,
+    },
+    {
+        .keyState = StrokeMask::WL | StrokeMask::RL | StrokeMask::PL |
+                    StrokeMask::E | StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::KP_3,
+    },
+    {
+        .keyState = StrokeMask::WL | StrokeMask::RL | StrokeMask::TL |
+                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
+                    StrokeMask::LR,
+        .keyCode = KeyCode::F3,
+    },
+    {
+        .keyState = StrokeMask::SL | StrokeMask::WL | StrokeMask::RL |
+                    StrokeMask::TL | StrokeMask::PL | StrokeMask::E |
+                    StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::F11,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::RL |
+                    StrokeMask::PL | StrokeMask::E | StrokeMask::U |
+                    StrokeMask::LR,
+        .keyCode = KeyCode::KP_7,
+    },
+    {
+        .keyState = StrokeMask::KL | StrokeMask::WL | StrokeMask::RL |
+                    StrokeMask::TL | StrokeMask::PL | StrokeMask::E |
+                    StrokeMask::U | StrokeMask::LR,
+        .keyCode = KeyCode::F7,
+    },
+    {
         .keyState = StrokeMask::SL | StrokeMask::KL | StrokeMask::WL |
                     StrokeMask::RL | StrokeMask::TL | StrokeMask::PL |
                     StrokeMask::E | StrokeMask::U | StrokeMask::LR,
         .keyCode = KeyCode::F15,
     },
 };
+
+constexpr bool IsSorted(const JeffModifiersData *data, size_t count) {
+  for (size_t i = 1; i < count; ++i) {
+    if (data[i - 1].keyState >= data[i].keyState) {
+      return false;
+    }
+  }
+  return true;
+}
+static_assert(IsSorted(DATA, sizeof(DATA) / sizeof(*DATA)),
+              "JeffModifiersData must be strictly sorted");
 
 //---------------------------------------------------------------------------
 
@@ -561,14 +562,23 @@ void StenoJeffModifiers::UpdateModifiers(StenoStroke stroke) {
 bool StenoJeffModifiers::TriggerSendKey(StenoStroke stroke) const {
   const uint32_t keyState = (stroke & DATA_MASK).GetKeyState();
 
-  for (size_t i = 0; i < sizeof(DATA) / sizeof(*DATA); ++i) {
-    if (DATA[i].keyState == keyState) {
-      const KeyCode code = DATA[i].keyCode;
+  size_t low = 0;
+  size_t high = sizeof(DATA) / sizeof(*DATA);
+  while (low < high) {
+    const size_t mid = (low + high) / 2;
+    const uint32_t midKeyState = DATA[mid].keyState;
+    if (midKeyState == keyState) {
+      const KeyCode code = DATA[mid].keyCode;
       const KeyCode hostCode = code.TranslateForHostLayout();
 
       Key::Press(hostCode);
       Key::Release(hostCode);
       return true;
+    }
+    if (keyState > midKeyState) {
+      low = mid + 1;
+    } else {
+      high = mid;
     }
   }
 

@@ -113,7 +113,7 @@ void ConsoleInputBuffer::Data::OnTransmitConnected() {
 #if JAVELIN_SPLIT
 void ConsoleInputBuffer::SetConsoleModeBinding(void *context,
                                                const char *commandLine) {
-  const char *mode = strchr(commandLine, ' ');
+  const char *mode = Str::FindFirst(commandLine, ' ');
   if (!mode) {
     Console::Printf("ERR No console mode specified\n\n");
     return;

@@ -5,6 +5,10 @@
 
 //---------------------------------------------------------------------------
 
+class BufferWriter;
+
+//---------------------------------------------------------------------------
+
 // Firmware implementation of https://github.com/jthlim/jeff-numbers.
 class StenoJeffNumbersDictionary final : public StenoDictionary {
 private:
@@ -28,9 +32,9 @@ public:
   static StenoJeffNumbersDictionary instance;
 
 private:
-  StenoStroke GetDigits(char *scratch, StenoStroke stroke) const;
+  StenoStroke GetDigits(BufferWriter &result, StenoStroke stroke) const;
 
-  static char *ProcessYear(char *data, int base);
+  static bool ProcessYear(BufferWriter &result, int base);
 };
 
 //---------------------------------------------------------------------------

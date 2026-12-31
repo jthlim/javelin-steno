@@ -4,6 +4,7 @@
 #include "../mem.h"
 #include "../str.h"
 #include "../stroke.h"
+#include "../writer.h"
 #include <assert.h>
 #include <stddef.h>
 
@@ -16,7 +17,7 @@ StenoJeffNumbersDictionary StenoJeffNumbersDictionary::instance;
 // Buffer must have at least 16 bytes
 // Value is max 3999.
 static void ToRoman(char *outBuffer, int value, bool useLower);
-static char *ToWords(char *digits);
+static void ToWords(BufferWriter &result);
 
 const StenoStroke ACTIVATION_MASK(StrokeMask::NUM | ~StrokeMask::ALL_STENOTYPE);
 const StenoStroke ACTIVATION_MATCH(StrokeMask::NUM);
@@ -43,7 +44,7 @@ const char *const DIGIT_VALUES = "1234506789";
 
 //---------------------------------------------------------------------------
 
-static bool _EndsWith(char *p, size_t length, const char *suffix,
+static bool _EndsWith(const char *p, size_t length, const char *suffix,
                       size_t suffixLength) {
   if (length < suffixLength) {
     return false;
@@ -51,18 +52,16 @@ static bool _EndsWith(char *p, size_t length, const char *suffix,
   return Mem::Eq(p + length - suffixLength, suffix, suffixLength);
 }
 
-static char *ReplaceSuffix(char *original, size_t length, size_t offset,
-                           const char *suffix) {
-  assert(offset <= length);
-  original[length - offset] = '\0';
-  char *updatedResult = Str::Join(original, suffix);
-  free(original);
-  return updatedResult;
+static void ReplaceSuffix(BufferWriter &writer, size_t offset,
+                          const char *suffix) {
+  assert(offset <= writer.GetCount());
+  writer.Truncate(writer.GetCount() - offset);
+  writer.WriteString(suffix);
 }
 
 template <size_t N>
-bool EndsWith(char *p, size_t length, const char (&suffix)[N]) {
-  return _EndsWith(p, length, suffix, N - 1);
+bool EndsWith(const BufferWriter &writer, const char (&suffix)[N]) {
+  return _EndsWith(writer.GetBuffer(), writer.GetCount(), suffix, N - 1);
 }
 
 //---------------------------------------------------------------------------
@@ -73,27 +72,21 @@ StenoJeffNumbersDictionary::Lookup(const StenoDictionaryLookup &lookup) const {
     return StenoDictionaryLookupResult::CreateInvalid();
   }
 
-  char *result = nullptr;
-  char scratch[32];
-
   const StenoStroke *strokes = lookup.strokes;
   const size_t length = lookup.length;
 
+  // Do quick reject first.
   for (size_t i = 0; i < length; ++i) {
     if ((strokes[i] & ACTIVATION_MASK) != ACTIVATION_MATCH ||
         strokes[i] == ACTIVATION_MATCH) {
-      free(result);
       return StenoDictionaryLookupResult::CreateInvalid();
     }
+  }
 
-    StenoStroke control = GetDigits(scratch, strokes[i]);
-    if (result) {
-      char *updated = Str::Join(result, scratch);
-      free(result);
-      result = updated;
-    } else {
-      result = Str::Dup(scratch);
-    }
+  BufferWriter result;
+
+  for (size_t i = 0; i < length; ++i) {
+    StenoStroke control = GetDigits(result, strokes[i]);
 
     const StenoStroke WR = StrokeMask::WL | StrokeMask::RL;
     const StenoStroke RG = StrokeMask::RR | StrokeMask::GR;
@@ -102,16 +95,14 @@ StenoJeffNumbersDictionary::Lookup(const StenoDictionaryLookup &lookup) const {
             StrokeMask::KL | StrokeMask::WL | StrokeMask::RL;
         (control & KWR) == KWR) {
       control &= ~KWR;
-      result = ProcessYear(result, 1900);
-      if (!result) {
+      if (!ProcessYear(result, 1900)) {
         return StenoDictionaryLookupResult::CreateInvalid();
       }
     } else if (const StenoStroke RBG =
                    StrokeMask::RR | StrokeMask::BR | StrokeMask::GR;
                (control & RBG) == RBG) {
       control &= ~RBG;
-      result = ProcessYear(result, 2000);
-      if (!result) {
+      if (!ProcessYear(result, 2000)) {
         return StenoDictionaryLookupResult::CreateInvalid();
       }
     }
@@ -127,12 +118,9 @@ StenoJeffNumbersDictionary::Lookup(const StenoDictionaryLookup &lookup) const {
 
     formatDollars:
       if (i + 1 != length) {
-        free(result);
         return StenoDictionaryLookupResult::CreateInvalid();
       }
-      char *updated = Str::Join(result, " {*($c)}");
-      free(result);
-      result = updated;
+      result.WriteString(" {*($c)}");
     } else if (const StenoStroke KR = StrokeMask::KL | StrokeMask::RL;
                (control & KR) == KR) {
       // Percent
@@ -143,31 +131,24 @@ StenoJeffNumbersDictionary::Lookup(const StenoDictionaryLookup &lookup) const {
       control &= ~RG;
     formatPercent:
       if (i + 1 != length) {
-        free(result);
         return StenoDictionaryLookupResult::CreateInvalid();
       }
-      char *updated = Str::Join(result, "%");
-      free(result);
-      result = updated;
+      result.WriteByte('%');
     } else if (const StenoStroke DZ = StrokeMask::DR | StrokeMask::ZR;
                (control & DZ) == DZ) {
       // Hundreds of dollars.
       control &= ~DZ;
       if (i + 1 != length) {
-        free(result);
         return StenoDictionaryLookupResult::CreateInvalid();
       }
-      char *updated = Str::Join(
-          result, (control & StrokeMask::STAR).IsNotEmpty() ? "000 {*($c)}"
-                                                            : "00 {*($c)}");
-      free(result);
-      result = updated;
+      result.WriteString((control & StrokeMask::STAR).IsNotEmpty()
+                             ? "000 {*($c)}"
+                             : "00 {*($c)}");
     } else if (const StenoStroke BG = StrokeMask::BR | StrokeMask::GR;
                (control & StrokeMask::KL).IsNotEmpty() ||
                ((control & BG) == BG)) {
       // Time
       if (i + 1 != length) {
-        free(result);
         return StenoDictionaryLookupResult::CreateInvalid();
       }
       const char *minutes;
@@ -183,43 +164,39 @@ StenoJeffNumbersDictionary::Lookup(const StenoDictionaryLookup &lookup) const {
         minutes = ":00";
       }
 
-      const char *suffix = "";
+      result.WriteString(minutes);
       if ((control & StrokeMask::SR).IsNotEmpty()) {
-        suffix = (control & StrokeMask::STAR).IsNotEmpty() ? " p.m." : " a.m.";
+        result.WriteString((control & StrokeMask::STAR).IsNotEmpty() ? " p.m."
+                                                                     : " a.m.");
       }
 
-      char *updated = Str::Join(result, minutes, suffix);
-      free(result);
-      result = updated;
       control &=
           ~(StrokeMask::KL | StrokeMask::BR | StrokeMask::GR | StrokeMask::SR);
     } else if ((control & StrokeMask::GR).IsNotEmpty()) {
       if (i + 1 != length) {
-        free(result);
         return StenoDictionaryLookupResult::CreateInvalid();
       }
 
-      result = ToWords(result);
+      ToWords(result);
       if ((control & StrokeMask::WL).IsNotEmpty()) {
         // Ordinal words
-        const size_t length = Str::Length(result);
-        if (EndsWith(result, length, "ty")) {
+        if (EndsWith(result, "ty")) {
           // cSpell: disable-next-line
-          result = ReplaceSuffix(result, length, 1, "ieth");
-        } else if (EndsWith(result, length, "one")) {
-          result = ReplaceSuffix(result, length, 3, "first");
-        } else if (EndsWith(result, length, "two")) {
-          result = ReplaceSuffix(result, length, 3, "second");
-        } else if (EndsWith(result, length, "three")) {
-          result = ReplaceSuffix(result, length, 5, "third");
-        } else if (EndsWith(result, length, "ve")) {
-          result = ReplaceSuffix(result, length, 2, "fth");
-        } else if (EndsWith(result, length, "eight")) {
-          result = ReplaceSuffix(result, length, 0, "h");
-        } else if (EndsWith(result, length, "nine")) {
-          result = ReplaceSuffix(result, length, 1, "th");
+          ReplaceSuffix(result, 1, "ieth");
+        } else if (EndsWith(result, "one")) {
+          ReplaceSuffix(result, 3, "first");
+        } else if (EndsWith(result, "two")) {
+          ReplaceSuffix(result, 3, "second");
+        } else if (EndsWith(result, "three")) {
+          ReplaceSuffix(result, 5, "third");
+        } else if (EndsWith(result, "ve")) {
+          ReplaceSuffix(result, 2, "fth");
+        } else if (EndsWith(result, "eight")) {
+          ReplaceSuffix(result, 0, "h");
+        } else if (EndsWith(result, "nine")) {
+          ReplaceSuffix(result, 1, "th");
         } else {
-          result = ReplaceSuffix(result, length, 0, "th");
+          ReplaceSuffix(result, 0, "th");
         }
       }
 
@@ -227,19 +204,18 @@ StenoJeffNumbersDictionary::Lookup(const StenoDictionaryLookup &lookup) const {
     } else if ((control & (StrokeMask::WL | StrokeMask::BR)).IsNotEmpty()) {
       // Ordinals
       if (i + 1 != length) {
-        free(result);
         return StenoDictionaryLookupResult::CreateInvalid();
       }
 
       char secondLastDigit = '\0';
       char lastDigit = '\0';
-      const char *p = result;
-      while (*p) {
+      const char *p = result.GetBuffer();
+      const char *end = p + result.GetCount();
+      while (p < end) {
         if ('0' <= *p && *p <= '9') {
           secondLastDigit = lastDigit;
           lastDigit = *p;
         } else {
-          free(result);
           return StenoDictionaryLookupResult::CreateInvalid();
         }
         ++p;
@@ -259,28 +235,25 @@ StenoJeffNumbersDictionary::Lookup(const StenoDictionaryLookup &lookup) const {
         }
       }
 
-      char *updated = Str::Join(result, suffix);
-      free(result);
-      result = updated;
+      result.WriteString(suffix);
 
       control &= ~(StrokeMask::WL | StrokeMask::BR);
     } else if ((control & (StrokeMask::RL | StrokeMask::RR)).IsNotEmpty()) {
       // Roman numerals
       if (i + 1 != length) {
-        free(result);
         return StenoDictionaryLookupResult::CreateInvalid();
       }
 
       int value = 0;
-      const char *p = result;
-      while (*p) {
+      const char *p = result.GetBuffer();
+      const char *end = p + result.GetCount();
+      while (p < end) {
         if ('0' <= *p && *p <= '9') {
           value = value * 10 + *p - '0';
-        } else if (p[0] == '{' && p[1] == '}' && p[2] == '\0') {
+        } else if (p + 2 == end && p[0] == '{' && p[1] == '}') {
           // This allows years to be converted to numbers
           break;
         } else {
-          free(result);
           return StenoDictionaryLookupResult::CreateInvalid();
         }
         ++p;
@@ -288,23 +261,24 @@ StenoJeffNumbersDictionary::Lookup(const StenoDictionaryLookup &lookup) const {
           break;
         }
       }
-      free(result);
       if (value <= 0 || value > 3999) {
         return StenoDictionaryLookupResult::CreateInvalid();
       }
-      ToRoman(scratch, value, (control & StrokeMask::STAR) != 0);
-      result = Str::Dup(scratch);
+      char roman[16];
+      ToRoman(roman, value, (control & StrokeMask::STAR) != 0);
+      result.Reset();
+      result.WriteString(roman);
       control &= ~(StrokeMask::RL | StrokeMask::RR);
     }
 
     control &= ~(StrokeMask::STAR | StrokeMask::DR | StrokeMask::ZR);
     if (control.IsNotEmpty()) {
-      free(result);
       return StenoDictionaryLookupResult::CreateInvalid();
     }
   }
 
-  return StenoDictionaryLookupResult::CreateDynamicString(result);
+  return StenoDictionaryLookupResult::CreateDynamicString(
+      result.TerminateStringAndAdoptBuffer());
 }
 
 const StenoDictionary *StenoJeffNumbersDictionary::GetDictionaryForOutline(
@@ -321,8 +295,9 @@ const char *StenoJeffNumbersDictionary::GetName() const {
   return "jeff-numbers";
 }
 
-StenoStroke StenoJeffNumbersDictionary::GetDigits(char *scratch,
+StenoStroke StenoJeffNumbersDictionary::GetDigits(BufferWriter &result,
                                                   StenoStroke stroke) const {
+  char scratch[16];
   char *p = scratch;
 
   StenoStroke control = stroke & CONTROL_MASK;
@@ -378,7 +353,7 @@ StenoStroke StenoJeffNumbersDictionary::GetDigits(char *scratch,
     *p++ = '.';
     control &= ~StrokeMask::STAR;
   }
-  *p = '\0';
+  result.Write(scratch, p - scratch);
   return control;
 }
 
@@ -454,12 +429,12 @@ const char *const LARGE_SUM_WORDS[] = {
     " ???",
 };
 
-bool CanConvertToWords(char *digits) {
-  for (char *p = digits; *p; ++p) {
-    if ('0' <= *p && *p <= '9') {
+static bool CanConvertToWords(const char *digits, size_t length) {
+  for (size_t i = 0; i < length; ++i) {
+    if ('0' <= digits[i] && digits[i] <= '9') {
       continue;
     }
-    if (*p == ',') {
+    if (digits[i] == ',') {
       continue;
     }
     return false;
@@ -467,139 +442,107 @@ bool CanConvertToWords(char *digits) {
   return true;
 }
 
-// Remove commas and leading zeros.
-void CanonicalizeInPlaceAndReverse(char *digits) {
-  bool hasFoundValue = false;
-  char *read = digits;
-  char *write = digits;
-  for (; *read; ++read) {
-    if (*read == ',') {
+static void ToWords(BufferWriter &result) {
+  const char *data = result.GetBuffer();
+  const size_t length = result.GetCount();
+  if (!CanConvertToWords(data, length)) {
+    return;
+  }
+
+  // Remove commas and leading zeros.
+  SmallBufferWriter<128> digits;
+  for (size_t i = 0; i < length; ++i) {
+    const char c = data[i];
+    if (c == ',') {
       continue;
     }
-    if (*read != '0') {
-      hasFoundValue = true;
-    }
-    if (hasFoundValue) {
-      *write++ = *read;
+    if (c != '0' || digits.IsNotEmpty()) {
+      digits.WriteByte(c);
     }
   }
-  *write = '\0';
 
-  char *left = digits;
-  char *right = write - 1;
-  while (left < right) {
-    const char t = *left;
-    *left = *right;
-    *right = t;
-    ++left;
-    --right;
-  }
-}
-
-char *ToWords(char *digits) {
-  if (!CanConvertToWords(digits)) {
-    return digits;
+  result.Reset();
+  if (digits.IsEmpty()) {
+    result.WriteString(NUMBER_WORDS[0]);
+    return;
   }
 
-  CanonicalizeInPlaceAndReverse(digits);
+  const char *p = digits.GetBuffer();
+  const size_t digitCount = digits.GetCount();
+  const size_t groupCount = (digitCount + 2) / 3;
+  size_t remaining = digitCount;
+  bool hasOutput = false;
 
-  char *p = digits;
-  if (*p == '\0') {
-    free(digits);
-    return Str::Dup(NUMBER_WORDS[0]);
-  }
+  for (size_t groupIndex = groupCount; groupIndex-- > 0;) {
+    const size_t groupSize = remaining - groupIndex * 3;
+    remaining -= groupSize;
 
-  char *result = Str::CreateEmpty();
-  const size_t length = Str::Length(p);
-  char *end = p + length;
-  bool needsAnd = false;
-  bool needsComma = false;
-  const char *const *largeSumWord = LARGE_SUM_WORDS;
-
-  for (; p < end; largeSumWord++) {
-    if (largeSumWord ==
-        LARGE_SUM_WORDS + sizeof(LARGE_SUM_WORDS) / sizeof(*LARGE_SUM_WORDS)) {
-      --largeSumWord;
-    }
-
-    int value = 0;
-    int positionValue = 1;
     int digitValues[3] = {0, 0, 0};
-    int *pDigitValues = &digitValues[2];
-    while (p < end && positionValue < 1000) {
-      const int digitValue = *p++ - '0';
-      *pDigitValues-- = digitValue;
-      value += positionValue * digitValue;
-      positionValue *= 10;
+    for (size_t i = 3 - groupSize; i < 3; ++i) {
+      digitValues[i] = *p++ - '0';
     }
 
-    if (value == 0) {
+    const int twoDigitValue = digitValues[1] * 10 + digitValues[2];
+    if (digitValues[0] == 0 && twoDigitValue == 0) {
       // Nothing in this group of 3.
       continue;
     }
 
-    const int twoDigitValue = digitValues[1] * 10 + digitValues[2];
-    const char *twoDigitWord = "";
-    bool freeTwoDigitWord = false;
+    if (hasOutput) {
+      if (groupIndex > 0) {
+        result.WriteString(", ");
+      } else if (digitValues[0] == 0) {
+        result.WriteString(" and ");
+      } else {
+        result.WriteByte(' ');
+      }
+    }
+    hasOutput = true;
+
+    if (digitValues[0] != 0) {
+      result.WriteString(NUMBER_WORDS[digitValues[0]]);
+      result.WriteString(HUNDRED);
+      if (twoDigitValue != 0) {
+        result.WriteString(" and ");
+      }
+    }
+
     if (twoDigitValue != 0) {
       if (twoDigitValue < 20) {
-        twoDigitWord = NUMBER_WORDS[twoDigitValue];
+        result.WriteString(NUMBER_WORDS[twoDigitValue]);
       } else if (digitValues[2] == 0) {
-        twoDigitWord = TENS[digitValues[1]];
+        result.WriteString(TENS[digitValues[1]]);
       } else {
-        twoDigitWord =
-            Str::Join(TENS[digitValues[1]], "-", NUMBER_WORDS[digitValues[2]]);
-        freeTwoDigitWord = true;
+        result.WriteString(TENS[digitValues[1]]);
+        result.WriteByte('-');
+        result.WriteString(NUMBER_WORDS[digitValues[2]]);
       }
     }
 
-    const char *separator = *result == '\0' ? ""
-                            : needsAnd      ? " and "
-                            : needsComma    ? ", "
-                                            : " ";
-
-    char *updatedResult;
-    if (digitValues[0] != 0) {
-      if (twoDigitValue == 0) {
-        updatedResult = Str::Join(NUMBER_WORDS[digitValues[0]], HUNDRED,
-                                  *largeSumWord, separator, result);
-      } else {
-        updatedResult =
-            Str::Join(NUMBER_WORDS[digitValues[0]], HUNDRED, " and ",
-                      twoDigitWord, *largeSumWord, separator, result);
-      }
-    } else {
-      updatedResult = Str::Join(twoDigitWord, *largeSumWord, separator, result);
-    }
-    free(result);
-    result = updatedResult;
-
-    needsComma = largeSumWord != LARGE_SUM_WORDS;
-    needsAnd = largeSumWord == LARGE_SUM_WORDS && digitValues[0] == 0;
-
-    if (freeTwoDigitWord) {
-      free((char *)twoDigitWord);
-    }
+    constexpr size_t LARGE_SUM_WORDS_COUNT =
+        sizeof(LARGE_SUM_WORDS) / sizeof(*LARGE_SUM_WORDS);
+    const size_t wordIndex = groupIndex < LARGE_SUM_WORDS_COUNT
+                                 ? groupIndex
+                                 : LARGE_SUM_WORDS_COUNT - 1;
+    result.WriteString(LARGE_SUM_WORDS[wordIndex]);
   }
-
-  free(digits);
-  return result;
 }
 
-char *StenoJeffNumbersDictionary::ProcessYear(char *data, int base) {
+bool StenoJeffNumbersDictionary::ProcessYear(BufferWriter &result, int base) {
   int value = 0;
-  const char *p = data;
-  while (*p) {
+  const char *p = result.GetBuffer();
+  const char *end = p + result.GetCount();
+  while (p < end) {
     if ('0' <= *p && *p <= '9') {
       value = value * 10 + *p - '0';
     } else {
-      free(data);
-      return nullptr;
+      return false;
     }
     ++p;
   }
-  free(data);
-  return Str::Asprintf("%d{}", value + base);
+  result.Reset();
+  result.Printf("%d{}", value + base);
+  return true;
 }
 
 //---------------------------------------------------------------------------
@@ -777,8 +720,10 @@ TEST_BEGIN("JeffNumbers: Test roman numerals") {
 TEST_END
 
 static void TestWord(const char *input, const char *expectedOutput) {
-  char *dupedInput = Str::Dup(input);
-  char *result = ToWords(dupedInput);
+  BufferWriter writer;
+  writer.WriteString(input);
+  ToWords(writer);
+  char *result = writer.TerminateStringAndAdoptBuffer();
 
   if (!Str::Eq(result, expectedOutput)) {
     printf("'%s' gave '%s', expected '%s'\n", input, result, expectedOutput);

@@ -92,7 +92,9 @@ public:
     asm("sub %2, #8\n\t"
         "ldr %0, [%2]\n\t"
         "ldr %1, [%2, #4]\n\t"
-        : "=l"(a), "=l"(b), "+l"(p));
+        : "=l"(a), "=l"(b), "+l"(p)
+        :
+        : "memory", "cc");
 #else
     const intptr_t b = Pop();
     const intptr_t a = Pop();
@@ -106,7 +108,9 @@ public:
     asm("sub %2, #8\n\t"
         "ldr %0, [%2]\n\t"
         "ldr %1, [%2, #4]\n\t"
-        : "=l"(a), "=l"(b), "+l"(p));
+        : "=l"(a), "=l"(b), "+l"(p)
+        :
+        : "memory", "cc");
 #else
     const intptr_t b = Pop();
     const intptr_t a = Pop();
@@ -121,7 +125,9 @@ public:
         "ldr %0, [%3]\n\t"
         "ldr %1, [%3, #4]\n\t"
         "ldr %2, [%3, #8]\n\t"
-        : "=l"(a), "=l"(b), "=l"(c), "+l"(p));
+        : "=l"(a), "=l"(b), "=l"(c), "+l"(p)
+        :
+        : "memory", "cc");
 #else
     const intptr_t c = Pop();
     const intptr_t b = Pop();
@@ -499,6 +505,8 @@ next:
     }
     CONTINUE;
   }
+  default:
+    __builtin_trap();
   }
 }
 

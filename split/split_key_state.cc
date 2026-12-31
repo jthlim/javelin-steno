@@ -37,9 +37,14 @@ uint32_t SplitKeyState::GetTimestamp() const {
   // Adjust for when the received timestamp was for the previous time quantum.
   // This cannot use 0 as a reference due to potential clock drift between
   // sides.
-  return int32_t(recoveredTimestamp - now) > 0x2000
-             ? recoveredTimestamp - 0x4000
-             : recoveredTimestamp;
+  const int32_t diff = int32_t(recoveredTimestamp - now);
+  if (diff > 0x2000) [[unlikely]] {
+    return recoveredTimestamp - 0x4000;
+  }
+  if (diff < -0x2000) [[unlikely]] {
+    return recoveredTimestamp + 0x4000;
+  }
+  return recoveredTimestamp;
 }
 
 ButtonState SplitKeyState::GetButtonState(size_t length) const {

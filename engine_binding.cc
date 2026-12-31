@@ -23,7 +23,7 @@ void StenoEngine::CreateSegments(StenoSegmentList &segments,
 
 void StenoEngine::SetSpacePosition_Binding(void *context,
                                            const char *commandLine) {
-  const char *stenoMode = strchr(commandLine, ' ');
+  const char *stenoMode = Str::FindFirst(commandLine, ' ');
   if (!stenoMode) {
     Console::Printf("ERR No space position specified\n\n");
     return;
@@ -50,7 +50,7 @@ void StenoEngine::ListDictionaries_Binding(void *context,
 
 void StenoEngine::EnableDictionary_Binding(void *context,
                                            const char *commandLine) {
-  const char *dictionary = strchr(commandLine, ' ');
+  const char *dictionary = Str::FindFirst(commandLine, ' ');
   if (!dictionary) {
     Console::Printf("ERR No dictionary specified\n\n");
     return;
@@ -72,7 +72,7 @@ void StenoEngine::EnableDictionary_Binding(void *context,
 
 void StenoEngine::DisableDictionary_Binding(void *context,
                                             const char *commandLine) {
-  const char *dictionary = strchr(commandLine, ' ');
+  const char *dictionary = Str::FindFirst(commandLine, ' ');
   if (!dictionary) {
     Console::Printf("ERR No dictionary specified\n\n");
     return;
@@ -94,7 +94,7 @@ void StenoEngine::DisableDictionary_Binding(void *context,
 
 void StenoEngine::ToggleDictionary_Binding(void *context,
                                            const char *commandLine) {
-  const char *dictionary = strchr(commandLine, ' ');
+  const char *dictionary = Str::FindFirst(commandLine, ' ');
   if (!dictionary) {
     Console::Printf("ERR No dictionary specified\n\n");
     return;
@@ -116,7 +116,7 @@ void StenoEngine::ToggleDictionary_Binding(void *context,
 
 void StenoEngine::PrintDictionary_Binding(void *context,
                                           const char *commandLine) {
-  const char *dictionary = strchr(commandLine, ' ');
+  const char *dictionary = Str::FindFirst(commandLine, ' ');
   if (dictionary) {
     ++dictionary;
   }
@@ -126,7 +126,7 @@ void StenoEngine::PrintDictionary_Binding(void *context,
 }
 
 void StenoEngine::Lookup_Binding(void *context, const char *commandLine) {
-  const char *definition = strchr(commandLine, ' ');
+  const char *definition = Str::FindFirst(commandLine, ' ');
   if (definition == nullptr) {
     Console::Printf("ERR Unable to lookup empty word\n\n");
     return;
@@ -200,7 +200,7 @@ void StenoEngine::LookupPrefix_Binding(void *context, const char *commandLine) {
 }
 
 void StenoEngine::LookupStroke_Binding(void *context, const char *commandLine) {
-  const char *strokeStart = strchr(commandLine, ' ');
+  const char *strokeStart = Str::FindFirst(commandLine, ' ');
   if (!strokeStart) {
     Console::Printf("ERR No strokes specified\n\n");
     return;
@@ -259,7 +259,7 @@ void StenoEngine::LookupStroke_Binding(void *context, const char *commandLine) {
 
 void StenoEngine::LookupPartialOutline_Binding(void *context,
                                                const char *commandLine) {
-  const char *strokeStart = strchr(commandLine, ' ');
+  const char *strokeStart = Str::FindFirst(commandLine, ' ');
   if (!strokeStart) {
     Console::Printf("ERR No strokes specified\n\n");
     return;
@@ -289,8 +289,8 @@ void StenoEngine::LookupPartialOutline_Binding(void *context,
 
 void StenoEngine::RemoveOutline_Binding(void *context,
                                         const char *commandLine) {
-  const char *dictionaryStart = strchr(commandLine, ' ');
-  const char *strokeStart = strrchr(commandLine, ' ');
+  const char *dictionaryStart = Str::FindFirst(commandLine, ' ');
+  const char *strokeStart = Str::FindLast(commandLine, ' ');
   if (!dictionaryStart || dictionaryStart == strokeStart) {
     Console::Printf("ERR No dictionary specified\n\n");
     return;
@@ -321,7 +321,7 @@ void StenoEngine::RemoveOutline_Binding(void *context,
 
 void StenoEngine::ProcessStrokes_Binding(void *context,
                                          const char *commandLine) {
-  const char *strokeStart = strchr(commandLine, ' ');
+  const char *strokeStart = Str::FindFirst(commandLine, ' ');
   if (!strokeStart) {
     Console::Printf("ERR No strokes specified\n\n");
     return;

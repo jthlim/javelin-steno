@@ -55,8 +55,11 @@ size_t AssetDirectory::GetAssetCount() const {
 }
 
 const AssetEntry *AssetDirectory::GetAsset(const char *id) const {
-  const size_t idLength = Str::Length(id);
-  const uint32_t hash = Crc32::Hash(id, idLength);
+  return GetAsset(id, Crc32::Hash(id, Str::Length(id)));
+}
+
+const AssetEntry *AssetDirectory::GetAsset(const char *id,
+                                           uint32_t hash) const {
   uint32_t index = hash;
   for (;;) {
     const intptr_t value = hashTable[index & HASH_TABLE_MASK];
@@ -161,7 +164,7 @@ const char *AssetManager::AddAsset(const char *id, size_t size) {
   }
 
   const size_t idLength = Str::Length(id);
-  if (idLength > 248) {
+  if (idLength > 247) {
     return "Asset name too long";
   }
 
@@ -171,7 +174,8 @@ const char *AssetManager::AddAsset(const char *id, size_t size) {
 
   // AssetEntry includes an extra 4 bytes so this padding is correct.
   const size_t paddedAssetEntryLength = (idLength + sizeof(AssetEntry)) & -4;
-  const AssetEntry *existingEntry = directory->GetAsset(id);
+  const uint32_t idHash = Crc32::Hash(id, idLength);
+  const AssetEntry *existingEntry = directory->GetAsset(id, idHash);
   if (existingEntry != nullptr && size <= existingEntry->size) {
     Flash::instance.BeginWrite((uint8_t *)existingEntry);
   } else {
@@ -195,7 +199,7 @@ const char *AssetManager::AddAsset(const char *id, size_t size) {
   uint8_t buffer[256] = {};
   AssetEntry *entry = (AssetEntry *)buffer;
   entry->size = (uint32_t)size;
-  entry->idHash = Crc32::Hash(id, idLength);
+  entry->idHash = idHash;
   Mem::Copy(entry->id, id, idLength);
 
   Flash::instance.AddData(buffer, paddedAssetEntryLength);
@@ -302,7 +306,7 @@ void AssetManager::AddAsset_Binding(void *context, const char *commandLine) {
 }
 
 void AssetManager::AssetData_Binding(void *context, const char *commandLine) {
-  const char *p = strchr(commandLine, ' ');
+  const char *p = Str::FindFirst(commandLine, ' ');
   if (!p) {
     Console::Printf("ERR Missing data\n\n");
     return;
@@ -329,7 +333,7 @@ void AssetManager::AssetData_Binding(void *context, const char *commandLine) {
   if (byteCount > instance->assetDataBytesRemaining) {
     Console::Printf("ERR Too much data\n\n");
     Flash::instance.target = nullptr;
-    Flash::instance.writeInProgress = false;
+    Flash::SetIsUpdating(false);
     return;
   }
 
@@ -341,7 +345,7 @@ void AssetManager::AssetData_Binding(void *context, const char *commandLine) {
 }
 
 void AssetManager::GetAsset_Binding(void *context, const char *commandLine) {
-  const char *p = strchr(commandLine, ' ');
+  const char *p = Str::FindFirst(commandLine, ' ');
   if (!p) {
     Console::Printf("ERR No assetId specified\n\n");
     return;
@@ -432,6 +436,23 @@ void AssetManagerTest::TestAddition() {
   assert(entry != nullptr);
   assert(entry->size == 64);
   assert(memcmp(entry->GetData(), data, 64) == 0);
+
+  // Boundary checks for maximum asset ID length (247 fits in 256-byte buffer
+  // with 8-byte header + NUL terminator; 248 must be rejected).
+  char maxId[248];
+  memset(maxId, 'a', 247);
+  maxId[247] = '\0';
+  assert(AssetManager::instance.AddAsset(maxId, 64) == nullptr);
+  AssetManager::instance.Write(data, 64);
+  entry = AssetManager::instance.GetAsset(maxId);
+  assert(entry != nullptr);
+  assert(entry->size == 64);
+  assert(memcmp(entry->GetData(), data, 64) == 0);
+
+  char tooLongId[249];
+  memset(tooLongId, 'b', 248);
+  tooLongId[248] = '\0';
+  assert(AssetManager::instance.AddAsset(tooLongId, 64) != nullptr);
 }
 
 TEST_BEGIN("AssetManager: Test addition of asset") {

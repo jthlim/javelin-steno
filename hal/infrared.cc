@@ -275,12 +275,12 @@ void Infrared::SendMatsushitaMessage(uint32_t address, uint32_t command,
                                      uint32_t _) {
   const uint32_t addressAndCommand = (address << 6) | command;
   const uint32_t data =
-      (addressAndCommand << 13) | ((~addressAndCommand & 0x7ff) << 1);
+      addressAndCommand | ((~addressAndCommand & 0x7ff) << 11);
 
   uint8_t message[3];
-  message[0] = data >> 16;
+  message[0] = data;
   message[1] = data >> 8;
-  message[2] = data;
+  message[2] = data >> 16;
 
   constexpr float TICK = 563.5f;
   static constexpr InfraredDataConfiguration configuration = {

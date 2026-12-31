@@ -29,6 +29,11 @@ void Rgb::SetRgb_Binding(void *context, const char *commandLine) {
     return;
   }
 
+  if (*p == '\0') {
+    Console::Printf("ERR Missing parameters\n\n");
+    return;
+  }
+
   if (Base64::IsValid(p + 1)) {
     SetRgbBase64(startRgbId, (uint8_t *)p + 1);
     Console::SendOk();
@@ -46,6 +51,9 @@ void Rgb::SetRgb_Binding(void *context, const char *commandLine) {
 
 void Rgb::SetRgbBase64(size_t startRgbId, const uint8_t *p) {
   uint8_t *buffer = (uint8_t *)malloc(Console::BUFFER_SIZE * 3 / 4);
+  if (buffer == nullptr) {
+    return;
+  }
   const size_t byteCount = Base64::Decode(buffer, (uint8_t *)p);
   const size_t rgbCount = byteCount / 3;
   const uint8_t *rgb = buffer;

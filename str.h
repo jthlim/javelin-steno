@@ -16,8 +16,11 @@ public:
   static bool IsFingerSpellingCommand(const char *p);
   static bool IsJoinPrevious(const char *p);
   static bool ContainsKeyCode(const char *p);
-  static bool Contains(const char *p, char c) {
-    return strchr(p, c) != nullptr;
+
+  static const char *FindFirst(const char *p, int needle);
+  static const char *FindLast(const char *p, int needle);
+  static bool Contains(const char *p, int c) {
+    return FindFirst(p, c) != nullptr;
   }
 
   static bool IsSpace(const char *p);
@@ -53,9 +56,9 @@ public:
   static bool Eq(const char *a, const char *b, size_t bLength);
 
   // b must be lowercase.
-  static bool IgnoreCaseEq(const char *a, const char *b, size_t bLength);
-  static inline bool IgnoreCaseEq(const char *a, const char *b) {
-    return IgnoreCaseEq(a, b, Length(b));
+  static bool AsciiIgnoreCaseEq(const char *a, const char *b, size_t bLength);
+  static inline bool AsciiIgnoreCaseEq(const char *a, const char *b) {
+    return AsciiIgnoreCaseEq(a, b, Length(b));
   }
 
   static inline int Compare(const char *a, const char *b) {

@@ -1,12 +1,12 @@
 //---------------------------------------------------------------------------
 
 #include "flash.h"
+#include "ascii.h"
 #include "base64.h"
 #include "button_script_manager.h"
 #include "console.h"
 #include "hal/external_flash.h"
 #include "str.h"
-#include "unicode.h"
 #include <assert.h>
 #include <string.h>
 
@@ -85,10 +85,15 @@ bool Flash::RequiresProgram(const void *target, const void *data, size_t size) {
 
 //---------------------------------------------------------------------------
 
+[[gnu::weak]] void Flash::SetIsUpdating(bool value) {
+  instance.writeInProgress = value;
+  ButtonScriptManager::UpdateShouldExecuteScripts();
+}
+
 void Flash::BeginWrite(const uint8_t *address) {
   target = address;
   writeStart = address;
-  writeInProgress = true;
+  SetIsUpdating(true);
 
   const void *baseAddress = AlignDown(address, WRITE_DATA_BUFFER_SIZE);
   const size_t offsetIntoPage = size_t(address) & (WRITE_DATA_BUFFER_SIZE - 1);
@@ -132,7 +137,7 @@ void Flash::WriteRemaining() {
   }
 
   target = nullptr;
-  writeInProgress = false;
+  SetIsUpdating(false);
 }
 
 [[gnu::noinline]] void Flash::Write(const void *target, const void *data,
@@ -283,7 +288,7 @@ void Flash::WriteBlock(const void *const target, const void *const data,
 //---------------------------------------------------------------------------
 
 void Flash::BeginWriteBinding(void *context, const char *commandLine) {
-  const char *p = strchr(commandLine, ' ');
+  const char *p = Str::FindFirst(commandLine, ' ');
   if (!p) {
     Console::Printf("ERR Missing address\n\n");
     return;
@@ -303,7 +308,7 @@ void Flash::BeginWriteBinding(void *context, const char *commandLine) {
 
   size_t addressValue = 0;
   while (*p) {
-    const int hexValue = Unicode::GetHexValue(*p++);
+    const int hexValue = Ascii::GetHexValue(*p++);
     if (hexValue == -1) {
       continue;
     }
@@ -349,7 +354,7 @@ void Flash::ReadBinding(void *context, const char *commandLine) {
 }
 
 void Flash::WriteBinding(void *context, const char *commandLine) {
-  const char *p = strchr(commandLine, ' ');
+  const char *p = Str::FindFirst(commandLine, ' ');
   if (!p) {
     Console::Printf("ERR Missing data\n\n");
     return;

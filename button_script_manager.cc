@@ -1,13 +1,13 @@
 //---------------------------------------------------------------------------
 
 #include "button_script_manager.h"
+#include "ascii.h"
 #include "base64.h"
 #include "clock.h"
 #include "console.h"
 #include "flash.h"
 #include "str.h"
 #include "timer_manager.h"
-#include "unicode.h"
 
 //---------------------------------------------------------------------------
 
@@ -92,15 +92,23 @@ ComboMatch Combo::Match(const PendingComboButtons &buttons, size_t buttonCount,
 ButtonScriptManager::ButtonScriptManager(const uint8_t *scriptByteCode)
     : script(scriptByteCode) {
   isScriptValid = script.IsValid();
+  // At this point, Flash is never updating.
+  shouldExecuteScripts = isScriptValid;
   hasTickScript = isScriptValid && HasTickScript();
-  if (isScriptValid) {
+  if (shouldExecuteScripts) {
     script.ExecuteInitScript(Clock::GetMilliseconds());
   }
 }
 
+void ButtonScriptManager::UpdateShouldExecuteScripts() {
+  ButtonScriptManager &instance = GetInstance();
+  instance.shouldExecuteScripts =
+      !Flash::IsUpdating() && instance.isScriptValid;
+}
+
 void ButtonScriptManager::Update(const ButtonState &newButtonState,
                                  uint32_t scriptTime) {
-  if (!isScriptValid) [[unlikely]] {
+  if (!shouldExecuteScripts) [[unlikely]] {
     return;
   }
 
@@ -156,33 +164,47 @@ void ButtonScriptManager::ExecuteByteCode(const ScriptByteCode *byteCode) {
   script.ExecuteByteCode(byteCode);
 }
 
-[[gnu::noinline]] void
-ButtonScriptManager::ExecuteScript(ButtonScriptId scriptId) {
-  if (Flash::IsUpdating()) [[unlikely]] {
+[[gnu::noinline]]
+void ButtonScriptManager::ExecuteScriptIndex(size_t index, uint32_t scriptTime,
+                                             const intptr_t *parameters,
+                                             size_t parameterCount) {
+  if (!shouldExecuteScripts) [[unlikely]] {
     return;
   }
+  script.ExecuteScriptIndex(index, scriptTime, parameters, parameterCount);
+}
+
+[[gnu::noinline]]
+void ButtonScriptManager::ExecuteScript(ButtonScriptId scriptId) {
   ButtonScriptManager &instance = GetInstance();
-  if (!instance.isScriptValid) [[unlikely]] {
+  if (!instance.shouldExecuteScripts) [[unlikely]] {
     return;
   }
 
   instance.script.ExecuteScriptId(scriptId, Clock::GetMilliseconds());
 }
 
-[[gnu::noinline]] void
-ButtonScriptManager::ExecuteScript(ButtonScriptId scriptId,
-                                   const intptr_t *parameters,
-                                   size_t parameterCount) {
-  if (Flash::IsUpdating()) [[unlikely]] {
-    return;
-  }
+[[gnu::noinline]]
+void ButtonScriptManager::ExecuteScript(ButtonScriptId scriptId,
+                                        const intptr_t *parameters,
+                                        size_t parameterCount) {
   ButtonScriptManager &instance = GetInstance();
-  if (!instance.isScriptValid) [[unlikely]] {
+  if (!instance.shouldExecuteScripts) [[unlikely]] {
     return;
   }
 
   instance.script.ExecuteScriptId(scriptId, Clock::GetMilliseconds(),
                                   parameters, parameterCount);
+}
+
+[[gnu::noinline]]
+void ButtonScriptManager::ExecuteScriptOffset(size_t scriptOffset) {
+  ButtonScriptManager &instance = GetInstance();
+  if (!instance.shouldExecuteScripts) [[unlikely]] {
+    return;
+  }
+
+  GetInstance().script.ExecuteScriptOffset(scriptOffset);
 }
 
 void ButtonScriptManager::PressButton(size_t buttonIndex, uint32_t scriptTime) {
@@ -373,8 +395,10 @@ void ButtonScriptManager::AddCombo(bool isOrdered, int comboTimeOut,
 }
 
 void ButtonScriptManager::ResetCombos() {
-  for (Combo &combo : combos) {
+  for (size_t i = 0; i < combos.GetCount(); ++i) {
+    Combo &combo = combos[i];
     if (combo.isPressed && !combo.isReleased) {
+      combo.isReleased = true;
       script.ExecuteScriptCallback(combo.byteCode, combo.releaseScriptOffset,
                                    Clock::GetMilliseconds());
     }
@@ -421,8 +445,9 @@ void ButtonScriptManager::Reset() {
   ButtonScript::RemoveScriptTimers();
 
   isScriptValid = script.IsValid();
+  shouldExecuteScripts = !Flash::IsUpdating() && isScriptValid;
   hasTickScript = isScriptValid && HasTickScript();
-  if (!isScriptValid) [[unlikely]] {
+  if (!shouldExecuteScripts) [[unlikely]] {
     return;
   }
 
@@ -435,7 +460,7 @@ void ButtonScriptManager::Reset() {
 
 void ButtonScriptManager::CallScript(ButtonScriptId scriptId, const char *p) {
   while (*p) {
-    if (Unicode::IsWhitespace(*p)) {
+    if (Ascii::IsWhitespace(*p)) {
       ++p;
       continue;
     }
@@ -457,7 +482,7 @@ void ButtonScriptManager::CallScript(ButtonScriptId scriptId, const char *p) {
 
 void ButtonScriptManager::CallScript_Binding(void *context,
                                              const char *commandLine) {
-  const char *p = strchr(commandLine, ' ');
+  const char *p = Str::FindFirst(commandLine, ' ');
   if (!p) {
     Console::Printf("ERR No scriptId specified\n\n");
     return;
@@ -487,7 +512,7 @@ void ButtonScriptManager::PrintScriptGlobals_Binding(void *context,
 
 void ButtonScriptManager::RunScript_Binding(void *context,
                                             const char *commandLine) {
-  const char *p = strchr(commandLine, ' ');
+  const char *p = Str::FindFirst(commandLine, ' ');
   if (!p) {
     Console::Printf("ERR Missing script byte code\n\n");
     return;
@@ -498,6 +523,8 @@ void ButtonScriptManager::RunScript_Binding(void *context,
   ButtonScriptManager *manager = (ButtonScriptManager *)context;
   ScriptByteCode *byteCode = (ScriptByteCode *)buffer;
 
+  manager->CancelAllScriptsForByteCode(byteCode, sizeof(buffer));
+
   size_t byteCodeLength = Base64::Decode(buffer, (const uint8_t *)p + 1);
   if (byteCodeLength == 0 || !byteCode->IsValid()) {
     Console::Printf("ERR Invalid byte code\n\n");
@@ -505,7 +532,6 @@ void ButtonScriptManager::RunScript_Binding(void *context,
   }
 
   Console::SendOk();
-  manager->CancelAllScriptsForByteCode(byteCode, sizeof(buffer));
   manager->ExecuteByteCode(byteCode);
 }
 

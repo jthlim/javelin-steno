@@ -6,35 +6,40 @@
 
 //---------------------------------------------------------------------------
 
-static uint32_t Lookup(uint32_t c, const UnicodePair *data, size_t length) {
+static uint32_t LookupCase(uint32_t c, const UnicodeCaseRun *data,
+                           size_t length) {
   size_t left = 0;
   size_t right = length;
   while (left < right) {
     const size_t mid = (left + right) / 2;
-    const uint32_t midKey = data[mid].key;
+    const uint32_t begin = data[mid].begin;
 
-    if (c < midKey) {
+    if (c < begin) {
       right = mid;
-    } else if (c > midKey) {
+    } else if (c > begin + data[mid].span) {
       left = mid + 1;
     } else {
-      return data[mid].value;
+      if (((c - begin) & (data[mid].step - 1)) != 0) {
+        return c;
+      }
+      return uint16_t(c + data[mid].delta);
     }
   }
   return c;
 }
 
-static bool Lookup(uint32_t c, const UnicodeRange *data, size_t length) {
+template <typename T>
+static bool LookupRange(uint32_t c, const T *data, size_t length) {
   size_t left = 0;
   size_t right = length;
   while (left < right) {
     const size_t mid = (left + right) / 2;
     if (c < data[mid].begin) {
       right = mid;
-    } else if (c > data[mid].end) {
+    } else if (c >= data[mid].end) {
       left = mid + 1;
     } else {
-      return c != data[mid].end;
+      return true;
     }
   }
   return false;
@@ -49,7 +54,13 @@ uint32_t Unicode::ToUpper(uint32_t c) {
     }
     return c + 'A' - 'a';
   }
-  return Lookup(c, UPPER_DATA, sizeof(UPPER_DATA) / sizeof(*UPPER_DATA));
+  if (c >= 0x10000) {
+    if (0x10428 <= c && c <= 0x1044f) {
+      return c - 40;
+    }
+    return c;
+  }
+  return LookupCase(c, UPPER_DATA, sizeof(UPPER_DATA) / sizeof(*UPPER_DATA));
 }
 
 uint32_t Unicode::ToLower(uint32_t c) {
@@ -59,18 +70,13 @@ uint32_t Unicode::ToLower(uint32_t c) {
     }
     return c + 'a' - 'A';
   }
-  return Lookup(c, LOWER_DATA, sizeof(LOWER_DATA) / sizeof(*LOWER_DATA));
-}
-
-int Unicode::GetHexValue(uint32_t c) {
-  if ('0' <= c && c <= '9') {
-    return c - '0';
+  if (c >= 0x10000) {
+    if (0x10400 <= c && c <= 0x10427) {
+      return c + 40;
+    }
+    return c;
   }
-  c |= 0x20;
-  if ('a' <= c && c <= 'f') {
-    return c - 'a' + 10;
-  }
-  return -1;
+  return LookupCase(c, LOWER_DATA, sizeof(LOWER_DATA) / sizeof(*LOWER_DATA));
 }
 
 bool Unicode::IsLetter(uint32_t c) {
@@ -78,18 +84,13 @@ bool Unicode::IsLetter(uint32_t c) {
     c |= 0x20;
     return 'a' <= c && c <= 'z';
   }
-  return Lookup(c, LETTER_DATA, sizeof(LETTER_DATA) / sizeof(*LETTER_DATA));
-}
-
-bool Unicode::IsWordCharacter(uint32_t c) {
-  if (c == '_') {
-    return true;
+  if (c < 0x10000) {
+    return LookupRange(c, LETTER_BMP_DATA,
+                       sizeof(LETTER_BMP_DATA) / sizeof(*LETTER_BMP_DATA));
   }
-  if ('0' <= c && c <= '9') {
-    return true;
-  }
-  c |= 0x20;
-  return 'a' <= c && c <= 'z';
+  return LookupRange(c, LETTER_NON_BMP_DATA,
+                     sizeof(LETTER_NON_BMP_DATA) /
+                         sizeof(*LETTER_NON_BMP_DATA));
 }
 
 //---------------------------------------------------------------------------

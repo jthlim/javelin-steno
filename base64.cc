@@ -39,8 +39,8 @@ size_t Base64::Decode(uint8_t *destination, const uint8_t *source) {
   uint8_t *const startDestination = destination;
 
   int value = 0;
-  int bytes = 0;
-  int dummyBytes = 0;
+  int byteCount = 0;
+  int dummyByteCount = 0;
 
   while (*source) {
     const int d = BASE64_DECODE_TABLE[*source++];
@@ -52,20 +52,23 @@ size_t Base64::Decode(uint8_t *destination, const uint8_t *source) {
     if (d >= 0) {
       value += d;
     } else {
-      dummyBytes++;
+      dummyByteCount++;
     }
 
-    if (++bytes == 4) {
+    if (++byteCount == 4) {
+      if (dummyByteCount == 4) {
+        goto exit;
+      }
       *destination++ = value >> 16;
-      if (dummyBytes > 1) {
+      if (dummyByteCount > 1) [[unlikely]] {
         goto exit;
       }
       *destination++ = value >> 8;
-      if (dummyBytes == 1) {
+      if (dummyByteCount == 1) [[unlikely]] {
         goto exit;
       }
       *destination++ = value;
-      bytes = 0;
+      byteCount = 0;
       value = 0;
     }
   }

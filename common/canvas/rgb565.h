@@ -41,6 +41,9 @@ public:
   void Clear();
   void DrawLine(int x0, int y0, int x1, int y1);
   void DrawRect(int left, int top, int right, int bottom);
+  void DrawCircle(int centerX, int centerY, int radius, int lineThickness);
+  void DrawRoundedRect(int left, int top, int right, int bottom,
+                       int cornerRadius, int lineThickness);
   void DrawBitmapImage(int x, int y, int width, int height,
                        const uint8_t *data);
   void DrawLuminanceImage(int x, int y, int width, int height,

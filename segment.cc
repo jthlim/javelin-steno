@@ -1,9 +1,9 @@
 //---------------------------------------------------------------------------
 
 #include "segment.h"
+#include "ascii.h"
 #include "state.h"
 #include "str.h"
-#include "unicode.h"
 #include "writer.h"
 #include <assert.h>
 
@@ -13,7 +13,9 @@ bool StenoSegment::ContainsKeyCode() const {
   return Str::ContainsKeyCode(lookup.GetText());
 }
 
-bool StenoSegment::HasCommand() const { return strchr(lookup.GetText(), '{'); }
+bool StenoSegment::HasCommand() const {
+  return Str::FindFirst(lookup.GetText(), '{');
+}
 
 inline bool StenoSegment::IsPunctuationCommand(const char *start,
                                                const char *end) {
@@ -88,7 +90,7 @@ SegmentHistoryRequirements StenoSegment::GetHistoryRequirements() const {
       if (*text == '\0') {
         return result;
       }
-      if (!Unicode::IsWhitespace(*text)) {
+      if (!Ascii::IsWhitespace(*text)) {
         break;
       }
       ++text;
@@ -256,9 +258,17 @@ size_t StenoSegmentList::GetWordStartingSegmentIndex(size_t endIndex) const {
     if (Str::IsFingerSpellingCommand((*this)[index].lookup.GetText())) {
       // In the case of finger spelling, keep consuming until all finger
       // spelling used.
-      while (index && Str::IsFingerSpellingCommand(
-                          (*this)[index - 1].lookup.GetText())) {
+
+      for (;;) {
+        if (!Str::IsFingerSpellingCommand(
+                (*this)[index - 1].lookup.GetText())) {
+          break;
+        }
+
         --index;
+        if (index == 0) {
+          return 0;
+        }
       }
     } else {
       if (Str::HasPrefix((*this)[index].lookup.GetText(), "{^")) {
@@ -460,6 +470,21 @@ TEST_BEGIN("Segment tests") {
   assert(!tokenizer.HasMore());
 
   delete dictionary;
+}
+TEST_END
+
+TEST_BEGIN(
+    "Segment: GetWordStartingSegmentIndex handles fingerspelling at start") {
+  StenoSegmentList segments(4);
+  const StenoState state{};
+  segments.Add(
+      StenoSegment(1, SegmentLookupType::DIRECT, &state,
+                   StenoDictionaryLookupResult::CreateStaticString("{&a}")));
+  segments.Add(
+      StenoSegment(1, SegmentLookupType::DIRECT, &state,
+                   StenoDictionaryLookupResult::CreateStaticString("{&b}")));
+
+  assert(segments.GetWordStartingSegmentIndex(1) == 0);
 }
 TEST_END
 

@@ -43,7 +43,7 @@ private:
   static constexpr size_t BITS_PER_WORD = 8 * sizeof(size_t);
   static constexpr size_t WORD_COUNT = (N + BITS_PER_WORD - 1) / BITS_PER_WORD;
 
-  static_assert(N % sizeof(size_t) == 0);
+  static_assert(N % BITS_PER_WORD == 0);
 
 public:
   static size_t GetCount() { return N; }

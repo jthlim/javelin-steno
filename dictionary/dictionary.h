@@ -206,7 +206,10 @@ struct MapLookupData {
   StaticList<const void *, 24> entries;
 
   bool IsEmpty() const { return entries.IsEmpty(); }
-  void Reset() { entries.Reset(); }
+  void Reset() {
+    entries.Reset();
+    range.max = nullptr;
+  }
 
   void Add(MapDataLookup mapDataLookup, const uint8_t *baseAddress);
 };
@@ -230,7 +233,7 @@ public:
   // Used to prevent recursing prefixes too far.
   size_t prefixLookupDepth = 0;
 
-  // These are used as an optimization for map lookup.
+  // This is used as an optimization for map lookup.
   // Since the first step of all map lookups is the same, do it once and
   // pass it into each map dictionary.
   MapLookupData mapLookupData;
@@ -294,9 +297,6 @@ public:
 
   bool IsDone() const { return count >= maxCount; }
 
-  Interval<const void *> mapLookupDataRange;
-  StaticList<const void *, 24> mapLookupData;
-
 protected:
   virtual void PrintDefinition(const char *definition);
 
@@ -335,6 +335,7 @@ public:
 
   const char *prefix;
   size_t prefixLength;
+  bool mapLookupOnly = false;
   MapLookupData mapLookupData;
 };
 

@@ -2,6 +2,7 @@
 
 #include "key_press_parser.h"
 
+#include "ascii.h"
 #include "key_code.h"
 #include "str.h"
 #include "unicode.h"
@@ -265,7 +266,7 @@ static const KeyCodeName *GetKeyCodeName(const char *name) {
 //---------------------------------------------------------------------------
 
 void StenoKeyPressTokenizer::ProcessNextToken() {
-  while (p < end && Unicode::IsWhitespace(*p)) {
+  while (p < end && Ascii::IsWhitespace(*p)) {
     ++p;
   }
 
@@ -286,7 +287,7 @@ void StenoKeyPressTokenizer::ProcessNextToken() {
     return;
   }
 
-  if (!Unicode::IsWordCharacter(*p)) {
+  if (!Ascii::IsWordCharacter(*p)) {
     ++p;
     nextToken.type = StenoKeyPressToken::Type::UNKNOWN;
     return;
@@ -294,7 +295,7 @@ void StenoKeyPressTokenizer::ProcessNextToken() {
 
   char buffer[32];
   char *write = buffer;
-  while (p < end && Unicode::IsWordCharacter(*p)) {
+  while (p < end && Ascii::IsWordCharacter(*p)) {
     if (write < buffer + 31) {
       *write++ = Unicode::ToLower(*p);
     }

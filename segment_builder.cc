@@ -58,12 +58,12 @@ void StenoSegmentBuilder::TransferFrom(const StenoStrokeHistory &source,
 }
 
 void StenoSegmentBuilder::AddSegments(BuildSegmentContext &context,
-                                      size_t &offset) {
-  while (offset < count) {
-    if (DirectLookup(context, offset)) {
+                                      size_t &offset, size_t endOffset) {
+  while (offset < endOffset) {
+    if (DirectLookup(context, offset, endOffset)) {
       continue;
     }
-    if (AutoSuffixLookup(context, offset)) {
+    if (AutoSuffixLookup(context, offset, endOffset)) {
       continue;
     }
 
@@ -83,8 +83,8 @@ StenoSegmentBuilder::GetFirstDefinitionBoundaryLength(size_t offset,
 }
 
 bool StenoSegmentBuilder::DirectLookup(BuildSegmentContext &context,
-                                       size_t &offset) {
-  size_t startLength = count - offset;
+                                       size_t &offset, size_t endOffset) {
+  size_t startLength = endOffset - offset;
   if (startLength > context.maximumOutlineLength) {
     startLength =
         GetFirstDefinitionBoundaryLength(offset, context.maximumOutlineLength);
@@ -213,7 +213,7 @@ bool StenoSegmentBuilder::DirectLookup(BuildSegmentContext &context,
 }
 
 bool StenoSegmentBuilder::AutoSuffixLookup(BuildSegmentContext &context,
-                                           size_t &offset) {
+                                           size_t &offset, size_t endOffset) {
 
   // See which historical translations can be extended with auto-suffixes.
   const StenoState *oldestState =
@@ -238,7 +238,7 @@ bool StenoSegmentBuilder::AutoSuffixLookup(BuildSegmentContext &context,
 
   for (StenoSegment &existingSegment : context.segments.Skip(startingSegment)) {
     const StenoSegment segment =
-        AutoSuffixTest(context, existingSegment, offset);
+        AutoSuffixTest(context, existingSegment, offset, endOffset);
     if (!segment.IsValid()) {
       continue;
     }
@@ -260,7 +260,7 @@ bool StenoSegmentBuilder::AutoSuffixLookup(BuildSegmentContext &context,
   }
 
   // No historical translations matched. Try auto suffixing at this offset.
-  size_t startLength = count - offset;
+  size_t startLength = endOffset - offset;
   if (startLength > context.maximumOutlineLength) {
     if (!hasModifiedStrokeHistory &&
         states[offset].lookupType != SegmentLookupType::HISTORY_MODIFIED &&
@@ -284,9 +284,10 @@ bool StenoSegmentBuilder::AutoSuffixLookup(BuildSegmentContext &context,
 
 StenoSegment StenoSegmentBuilder::AutoSuffixTest(BuildSegmentContext &context,
                                                  const StenoSegment &segment,
-                                                 size_t offset) {
+                                                 size_t offset,
+                                                 size_t endOffset) {
   const size_t lastStrokeOffset = segment.GetStrokeIndex(states);
-  size_t startLength = count - lastStrokeOffset;
+  size_t startLength = endOffset - lastStrokeOffset;
   if (startLength > context.maximumOutlineLength) {
     if (!hasModifiedStrokeHistory &&
         states[lastStrokeOffset].lookupType !=
@@ -391,10 +392,7 @@ void StenoSegmentBuilder::ReevaluateSegments(BuildSegmentContext &context,
 
   // Reprocess them. Only process up to currentOffset here.
   const size_t reprocessOffset = offset;
-  const size_t previousCount = count;
-  count = currentOffset;
-  AddSegments(context, offset);
-  count = previousCount;
+  AddSegments(context, offset, currentOffset);
 
   // Ensure all elements after reprocessOffset are tagged with HISTORY_MODIFIED.
   for (size_t i = 0; i < context.segments.GetCount(); ++i) {
@@ -464,6 +462,7 @@ void StenoSegmentBuilder::HandleRetroSetValue(BuildSegmentContext &context,
   const size_t backspaceCount = Utf8::Length(text);
   if (currentOffset + length == count) {
     // Store for later update.
+    free(context.setValueText);
     context.setValueIndex = parameters.index;
     context.setValueText = Str::Trim(text);
   }
@@ -512,14 +511,16 @@ void StenoSegmentBuilder::HandleRetroTransform(BuildSegmentContext &context,
 
   const char *format = command + Str::ConstLength("=retro_transform:");
 
-  int count = 0;
-  if (Unicode::IsAsciiDigit(*format)) {
+  int count = 1;
+  if (Ascii::IsDecimalDigit(*format)) {
     format = Str::ParseInteger(&count, format, false);
+    if (format == nullptr || count == 0) {
+      // Don't do anything.
+      return;
+    }
     if (*format == ':') {
       ++format;
     }
-  } else {
-    count = 1;
   }
 
   size_t startingSegmentIndex = context.segments.GetCount();
@@ -674,7 +675,7 @@ void StenoSegmentBuilder::CreateTransformString(BufferWriter &bufferWriter,
         break;
       case '0' ... '9': {
         size_t index = c - '0';
-        while (Unicode::IsAsciiDigit(*p)) {
+        while (Ascii::IsDecimalDigit(*p)) {
           index = index * 10 + *p++ - '0';
         }
 
@@ -695,7 +696,7 @@ void StenoSegmentBuilder::CreateTransformString(BufferWriter &bufferWriter,
             c = Unicode::ToLower(c);
             break;
           case Formatter::TITLE:
-            if (Unicode::IsWhitespace(c)) {
+            if (Ascii::IsWhitespace(c)) {
               isStart = true;
             } else if (isStart) {
               c = Unicode::ToUpper(c);
@@ -703,7 +704,7 @@ void StenoSegmentBuilder::CreateTransformString(BufferWriter &bufferWriter,
             }
             break;
           case Formatter::CAPITALIZE:
-            if (!Unicode::IsWhitespace(c) && isStart) {
+            if (!Ascii::IsWhitespace(c) && isStart) {
               c = Unicode::ToUpper(c);
               isStart = false;
             }

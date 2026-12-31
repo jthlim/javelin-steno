@@ -51,6 +51,33 @@ void Canvas::DrawLine(int x0, int y0, int x1, int y1) {
   const int sy = y0 < y1 ? 1 : -1;
   int error = dx + dy;
 
+  if ((uint32_t)x0 < JAVELIN_CANVAS_WIDTH &&
+      (uint32_t)x1 < JAVELIN_CANVAS_WIDTH &&
+      (uint32_t)y0 < JAVELIN_CANVAS_HEIGHT &&
+      (uint32_t)y1 < JAVELIN_CANVAS_HEIGHT) {
+    const uint16_t color = drawColor565;
+    const int pyStep = sy * JAVELIN_CANVAS_WIDTH;
+    uint16_t *p = &buffer16[y0 * JAVELIN_CANVAS_WIDTH + x0];
+    const uint16_t *const end = &buffer16[y1 * JAVELIN_CANVAS_WIDTH + x1];
+
+    while (true) {
+      *p = color;
+      if (p == end) {
+        return;
+      }
+
+      const int e2 = 2 * error;
+      if (e2 >= dy) {
+        error += dy;
+        p += sx;
+      }
+      if (e2 <= dx) {
+        error += dx;
+        p += pyStep;
+      }
+    }
+  }
+
   while (true) {
     SetPixel(x0, y0);
     if (x0 == x1 && y0 == y1) {
@@ -103,7 +130,8 @@ void Canvas::DrawRect(int left, int top, int right, int bottom) {
 void Canvas::DrawBitmapImage(int x, int y, int width, int height,
                              const uint8_t *data) {
   // It's all off the screen.
-  if (x >= JAVELIN_CANVAS_WIDTH || y >= JAVELIN_CANVAS_HEIGHT) {
+  if (x >= JAVELIN_CANVAS_WIDTH || y >= JAVELIN_CANVAS_HEIGHT || width <= 0 ||
+      height <= 0) {
     return;
   }
 
@@ -537,7 +565,7 @@ void Canvas::DrawLuminanceRange(int x, int y, int width, int height,
 
   for (; height > 0; --height, data += dataAdvance, p += bufferAdvance) {
     for (int xx = 0; xx < width; ++xx) {
-      const uint32_t v = *data++;
+      const int32_t v = *data++;
       if (min <= v && v < max) {
         *p = drawColor565;
       }

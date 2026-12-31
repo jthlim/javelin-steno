@@ -2,7 +2,7 @@
 
 #pragma once
 #include "../container/sized_list.h"
-#include "../xip_pointer.h"
+#include "../xip.h"
 #include "orthospelling_data.h"
 #include <stddef.h>
 

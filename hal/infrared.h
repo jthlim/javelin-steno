@@ -74,6 +74,9 @@ public:
                        const InfraredDataConfiguration &configuration);
 
   // playCount = 0 -> infinite playback.
+  //
+  // rawData must be an InfraredDataConfiguration
+  // if repeatDataMode is HEADER_AND_TRAILER.
   static void SendRawData(const InfraredTime *data, size_t dataCount,
                           const InfraredSignalConfiguration &rawData);
 

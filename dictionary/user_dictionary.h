@@ -129,11 +129,13 @@ private:
   };
 
   AddToDataBlockResult AddToDataBlock(const StenoStroke *strokes,
-                                      uint32_t length, const char *definition);
+                                      uint32_t length, const char *definition,
+                                      size_t definitionLength);
   void AddToDescriptor(size_t strokeLength,
                        AddToDataBlockResult dataBlockResult);
   bool AddToHashTable(const StenoStroke *strokes, size_t length, size_t offset);
-  bool AddToReverseHashTable(const char *definition, size_t offset);
+  bool AddToReverseHashTable(const char *definition, size_t definitionLength,
+                             size_t offset);
   void WriteEntryIndex(size_t entryIndex, uint32_t offset);
   void WriteReverseEntryIndex(size_t entryIndex, uint32_t offset);
 

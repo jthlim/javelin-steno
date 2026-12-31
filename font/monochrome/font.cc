@@ -20,6 +20,10 @@ uint32_t Font::GetCharacterWidth(uint32_t c) const {
     return width;
   }
 
+  if (c < startUnicode || c >= endUnicode) {
+    return 0;
+  }
+
   const size_t dataOffset = glyphOffsets[c - startUnicode];
   if (dataOffset == 0) {
     return 0;

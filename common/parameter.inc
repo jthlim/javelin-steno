@@ -24,7 +24,7 @@ static void PrintSingleParameter(const char *parameterName) {
 }
 
 void GetParameter_Binding(void *context, const char *commandLine) {
-  const char *parameterName = strchr(commandLine, ' ');
+  const char *parameterName = Str::FindFirst(commandLine, ' ');
   if (!parameterName) {
     Console::Printf("ERR No parameter specified\n\n");
     return;
@@ -32,7 +32,7 @@ void GetParameter_Binding(void *context, const char *commandLine) {
 
   do {
     ++parameterName;
-    char *nextParameterName = strchr(parameterName, ' ');
+    char *nextParameterName = (char*) Str::FindFirst(parameterName, ' ');
     if (nextParameterName != nullptr) {
       *nextParameterName = '\0';
     }

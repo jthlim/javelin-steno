@@ -21,7 +21,7 @@
 #define DEBUG_KEY_CODE_BUFFER_ELEMENTS 0
 
 #if ENABLE_PROFILE || ENABLE_PROFILE_SUGGESTIONS
-#include "common/cycle_count.h"
+#include "hal/cycle_count.h"
 #endif
 
 //---------------------------------------------------------------------------
@@ -409,8 +409,12 @@ void StenoEngine::ProcessNormalModeUndo() {
 
   // Mark last lookup type as unknown to ensure a full lookup is performed.
   // Without this, undoing 'obliterates' does not work as expected.
-  const StenoState backState = history.Back().state;
-  history.MarkLastLookupTypeAsUnknown();
+  const bool hasHistory = history.IsNotEmpty();
+  StenoState backState;
+  if (hasHistory) {
+    backState = history.Back().state;
+    history.MarkLastLookupTypeAsUnknown();
+  }
 
   StenoSegmentList nextSegments(nextConversionCount);
   BuildSegmentContext nextContext(nextSegments, *this);
@@ -429,7 +433,9 @@ void StenoEngine::ProcessNormalModeUndo() {
     nextContext.setValueText = nullptr;
   }
 
-  history.Back().state = backState;
+  if (hasHistory) {
+    history.Back().state = backState;
+  }
 
 #if ENABLE_PROFILE
   const uint32_t t2 = CycleCount::Read();
@@ -679,7 +685,10 @@ void StenoEngine::PrintPaperTape(StenoStroke stroke,
   if (segment.lookupType == SegmentLookupType::DIRECT) {
     const StenoDictionary *provider =
         GetDictionary().GetDictionaryForOutline(strokes, length);
-    dictionaryName = provider->GetName();
+
+    // If a stroke toggled a dictionary, this could end up returning
+    // a null provider.
+    dictionaryName = provider ? provider->GetName() : nullptr;
   }
 
   // Unescape buffer commands.
@@ -716,6 +725,11 @@ void StenoEngine::PrintSuggestions(const StenoSegmentList &nextSegments,
     return;
   }
 
+  size_t startSegmentIndex = nextSegments.GetCount();
+  if (startSegmentIndex == 0) {
+    return;
+  }
+
   // Finger spelling suggestions.
   if (Str::IsFingerSpellingCommand(nextSegments.Back().lookup.GetText())) {
     if (state.isManualStateChange || state.joinNext) {
@@ -727,10 +741,6 @@ void StenoEngine::PrintSuggestions(const StenoSegmentList &nextSegments,
   }
 
   // General suggestions. Search back up to 8 word segments.
-  size_t startSegmentIndex = nextSegments.GetCount();
-  if (startSegmentIndex == 0) {
-    return;
-  }
 
 #if ENABLE_PROFILE_SUGGESTIONS
   const uint32_t t1 = CycleCount::Read();

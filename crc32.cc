@@ -1,6 +1,7 @@
 //---------------------------------------------------------------------------
 
 #include "crc32.h"
+#include <string.h>
 
 //---------------------------------------------------------------------------
 
@@ -64,15 +65,17 @@ static constexpr uint32_t CRC32_TABLE[256] = {
   const uint8_t *v = (const uint8_t *)p;
   uint32_t hash = 0xffffffff;
 
-#if JAVELIN_CPU_CORTEX_M4
-  // Process 4 bytes at a time on cortex m4 as it allows unaligned access.
+#if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
+  // Process 4 bytes at a time on Cortex-M4/M33 as they allow unaligned access.
   while (count >= 4) {
-    const uint32_t value = *(uint32_t *)v;
+    uint32_t value;
+    memcpy(&value, v, sizeof(value));
     v += 4;
-    hash = CRC32_TABLE[uint8_t(hash ^ value)] ^ (hash >> 8);
-    hash = CRC32_TABLE[uint8_t(hash ^ (value >> 8))] ^ (hash >> 8);
-    hash = CRC32_TABLE[uint8_t(hash ^ (value >> 16))] ^ (hash >> 8);
-    hash = CRC32_TABLE[uint8_t(hash ^ (value >> 24))] ^ (hash >> 8);
+    hash ^= value;
+    hash = CRC32_TABLE[uint8_t(hash)] ^ (hash >> 8);
+    hash = CRC32_TABLE[uint8_t(hash)] ^ (hash >> 8);
+    hash = CRC32_TABLE[uint8_t(hash)] ^ (hash >> 8);
+    hash = CRC32_TABLE[uint8_t(hash)] ^ (hash >> 8);
     count -= 4;
   }
 #endif

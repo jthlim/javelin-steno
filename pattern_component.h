@@ -36,7 +36,10 @@ public:
   void PatchBranch(size_t offset);
   void PatchImm16(size_t offset, uint32_t value);
   void Branch(size_t target);
+  void Call(size_t target);
+  void BccFail(uint8_t cond);
   void BneFail();
+  void BplFail();
 
   bool (*Build())(const char *, const char **, const char *);
   size_t GetOffset() const { return count; }
@@ -210,7 +213,6 @@ public:
 
 private:
   bool hasProcessed = false;
-  bool hasEndAnchor;
   size_t minimumLength;
   size_t maximumLength;
 };

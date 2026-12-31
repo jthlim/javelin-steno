@@ -27,7 +27,7 @@ void PaperTape::EmitPaperTapeEvent(StenoStroke stroke, const char *definition,
     intptr_t parameters[3];
     parameters[0] = ButtonScriptManager::GetStringOffset(strokeBuffer);
     parameters[1] = ButtonScriptManager::GetStringOffset(definition ?: "");
-    parameters[2] = 0;
+    parameters[2] = undoCount;
 
     ButtonScriptManager::ExecuteScript(ButtonScriptId::PAPER_TAPE_EVENT,
                                        parameters, 3);

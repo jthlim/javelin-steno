@@ -2,10 +2,16 @@
 
 #pragma once
 #include <stddef.h>
-#include <stdint.h>
 
 //---------------------------------------------------------------------------
 
+// TaskQueue::RunAll is always called in the main thread, but can have
+// functions queued from interrupts or the main thread.
+//
+// To do this safely, adding an element always increments the end atomically,
+// then the fn and context are written after.
+//
+// Queueing more than QUEUE_SIZE is unsupported.
 class TaskQueue {
 public:
   static void Add(void (*fn)(void *), void *context = nullptr) {
@@ -38,8 +44,8 @@ private:
     void Run() const { (*fn)(context); }
   };
 
-  uint32_t start;
-  volatile uint32_t end;
+  volatile size_t start;
+  volatile size_t end;
   TaskEntry queue[QUEUE_SIZE];
 
   static TaskQueue instance;

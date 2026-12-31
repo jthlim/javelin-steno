@@ -2,6 +2,7 @@
 
 #pragma once
 #include "../font/text_alignment.h"
+#include <stddef.h>
 #include <stdint.h>
 
 //---------------------------------------------------------------------------
@@ -41,6 +42,11 @@ public:
   static void DrawText(int displayId, int x, int y, FontId fontId,
                        TextAlignment alignment, const char *text);
   static void DrawRect(int displayId, int left, int top, int right, int bottom);
+  static void DrawCircle(int displayId, int centerX, int centerY, int radius,
+                         int lineThickness);
+  static void DrawRoundedRect(int displayId, int left, int top, int right,
+                              int bottom, int cornerRadius, int lineThickness);
+  static void DrawWhenReady(int displayId, size_t scriptOffset);
 
   static void SetDrawColor(int displayId, int color);
   static void SetDrawColorRgb(int displayId, int r, int g, int b);

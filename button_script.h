@@ -13,7 +13,7 @@
 
 //---------------------------------------------------------------------------
 
-enum class ButtonScriptId : int {
+enum class ButtonScriptId : uint32_t {
   DISPLAY_OVERLAY,
   BATTERY_UPDATE,
   CONNECTION_UPDATE,
@@ -66,6 +66,7 @@ public:
   void ExecuteScriptIndex(size_t index, uint32_t scriptTime);
   void ExecuteScriptIndex(size_t index, uint32_t scriptTime,
                           const intptr_t *parameters, size_t parameterCount);
+  void ExecuteScriptOffset(size_t offset) { Script::ExecuteScript(offset); }
   void ExecuteScriptOffset(size_t offset, uint32_t scriptTime);
   void ExecuteScriptCallback(const ScriptByteCode *byteCode, size_t offset,
                              uint32_t scriptTime);
@@ -192,7 +193,7 @@ private:
   ScriptCallback scriptCallbacks[(size_t)ButtonScriptId::COUNT];
   ButtonState buttonState;
   BitField<256> keyState;
-  BitField<32> mouseButtonState;
+  BitField<sizeof(size_t) * 8> mouseButtonState;
   StaticList<uint32_t, 8> otherScanCodes;
   LimitedBufferWriter formatStringWriter[2];
   LimitedBufferWriter consoleWriter;

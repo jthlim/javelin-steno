@@ -25,17 +25,33 @@ void StenoReverseMapDictionary::ReverseLookup(
 
 void StenoReverseMapDictionary::PrintEntriesWithPrefix(
     PrintPrefixContext &context) const {
+  if (!context.mapLookupOnly) {
+    context.mapLookupData.Reset();
+    super::PrintEntriesWithPrefix(context);
+    if (context.IsDone()) {
+      return;
+    }
+  }
+
+  const bool previousMapLookupOnly = context.mapLookupOnly;
+  context.mapLookupOnly = true;
+
   const uint8_t *prefix = FindPrefixLookup(context.prefix);
-  while (Str::HasPrefix((const char *)prefix, context.prefix)) {
+  const uint8_t *const textBlockEnd = end(textBlock) - 1;
+  while (prefix < textBlockEnd &&
+         Str::HasPrefix((const char *)prefix, context.prefix)) {
     const uint8_t *data = StenoTextBlock::FindDataStart(prefix);
     context.mapLookupData.Reset();
     context.mapLookupData.Add(data, baseAddress);
     super::PrintEntriesWithPrefix(context);
     if (context.IsDone()) {
-      return;
+      break;
     }
     prefix = StenoTextBlock::FindNextWordStart(data);
   }
+
+  context.mapLookupData.Reset();
+  context.mapLookupOnly = previousMapLookupOnly;
 }
 
 const uint8_t *
@@ -99,25 +115,6 @@ StenoReverseMapDictionary::FindPrefixLookup(const char *t) const {
   return left;
 }
 
-const uint8_t *
-StenoReverseMapDictionary::FindFirstEntryWithPrefix(int c) const {
-  const uint8_t *left = begin(textBlock) + 1;
-  const uint8_t *right = end(textBlock) - 1;
-
-  while (left < right) {
-    const uint8_t *mid = left + size_t(right - left) / 2;
-    const uint8_t *wordStart = StenoTextBlock::FindPreviousWordStart(mid);
-
-    const int firstLetter = *wordStart;
-    if (firstLetter >= c) {
-      right = wordStart;
-    } else {
-      left = StenoTextBlock::FindNextWordStart(mid);
-    }
-  }
-  return left;
-}
-
 void StenoReverseMapDictionary::AddMapDictionaryData(
     StenoReverseDictionaryLookup &lookup) const {
   const uint8_t *p = FindMapDataLookup(lookup.definition);
@@ -142,10 +139,40 @@ void StenoReverseMapDictionary::FilterResult(
 }
 
 void StenoReverseMapDictionary::BuildIndex() {
-  for (size_t i = 0; i < 256; ++i) {
-    index[i] = FindFirstEntryWithPrefix((uint8_t) i);
-  }
+  BuildIndexRange(0, 255, begin(textBlock) + 1, end(textBlock) - 1);
   index[256] = end(textBlock) - 1;
+}
+
+void StenoReverseMapDictionary::BuildIndexRange(int lo, int hi,
+                                                const uint8_t *left,
+                                                const uint8_t *right) {
+  while (left < right) {
+    const uint8_t *mid = left + size_t(right - left) / 2;
+    const uint8_t *wordStart = StenoTextBlock::FindPreviousWordStart(mid);
+    const int c = *wordStart;
+
+    if (c < lo) {
+      left = StenoTextBlock::FindNextWordStart(mid);
+    } else if (c >= hi) {
+      right = wordStart;
+    } else {
+      const uint8_t *nextWord = StenoTextBlock::FindNextWordStart(mid);
+      // Recurse on the smaller byte subrange to bound stack depth to <= 8.
+      if (c - lo < hi - (c + 1)) {
+        BuildIndexRange(lo, c, left, wordStart);
+        lo = c + 1;
+        left = nextWord;
+      } else {
+        BuildIndexRange(c + 1, hi, nextWord, right);
+        hi = c;
+        right = wordStart;
+      }
+    }
+  }
+
+  for (int i = lo; i <= hi; ++i) {
+    index[i] = left;
+  }
 }
 
 const char *StenoReverseMapDictionary::GetName() const {

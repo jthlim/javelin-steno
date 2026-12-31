@@ -26,6 +26,7 @@ constexpr uint32_t
     USER_DICTIONARY_WITH_REVERSE_LOOKUP_AND_REVERSE_DATABLOCK_VERSION = 3;
 
 constexpr size_t DESCRIPTOR_ENTRY_SIZE = 64;
+constexpr int MAX_PROBE_COUNT = 64;
 
 static_assert(sizeof(StenoUserDictionaryDescriptor) <= DESCRIPTOR_ENTRY_SIZE,
               "Descriptor size is larger than expected");
@@ -114,7 +115,7 @@ size_t StenoUserDictionary::GetNextDescriptorToWriteOffset() const {
 const StenoUserDictionaryEntry *
 StenoUserDictionary::LookupEntry(const StenoDictionaryLookup &lookup) const {
   size_t entryIndex = lookup.hash;
-  for (;;) {
+  for (int probeCount = 0; probeCount < MAX_PROBE_COUNT; ++probeCount) {
     entryIndex &= activeDescriptorCopy.data.hashTableSize - 1;
 
     const uint32_t offset = activeDescriptorCopy.data.hashTable[entryIndex];
@@ -138,6 +139,8 @@ StenoUserDictionary::LookupEntry(const StenoDictionaryLookup &lookup) const {
 
     ++entryIndex;
   }
+
+  return nullptr;
 }
 
 StenoDictionaryLookupResult
@@ -190,6 +193,10 @@ void StenoUserDictionary::PrintEntriesWithPartialOutline(
 
 void StenoUserDictionary::PrintEntriesWithPrefix(
     PrintPrefixContext &context) const {
+  if (context.mapLookupOnly || maximumOutlineLength == 0) {
+    return;
+  }
+
   const size_t hashTableSize = activeDescriptorCopy.data.hashTableSize;
   const uint32_t *const hashTable = activeDescriptorCopy.data.hashTable;
   for (size_t i = 0; i < hashTableSize; ++i) {
@@ -223,7 +230,7 @@ void StenoUserDictionary::ReverseLookup(
     StenoReverseDictionaryLookup &lookup) const {
   uint32_t entryIndex = lookup.definitionCrc;
 
-  for (;;) {
+  for (int probeCount = 0; probeCount < MAX_PROBE_COUNT; ++probeCount) {
     entryIndex &= activeDescriptorCopy.data.hashTableSize - 1;
 
     const uint32_t offset =
@@ -263,6 +270,7 @@ void StenoUserDictionary::Reset() {
   freshDescriptor.data.hashTableSize = layout.hashTableSize;
   freshDescriptor.data.dataBlock = layout.dataBlock;
   freshDescriptor.data.dataBlockSizeRemaining = layout.dataBlockSize;
+  maximumOutlineLength = 0;
   freshDescriptor.data.maximumOutlineLength = 0;
   freshDescriptor.data.reverseHashTable = layout.reverseHashTable;
   freshDescriptor.UpdateCrc32();
@@ -289,8 +297,9 @@ bool StenoUserDictionary::Add(const StenoStroke *strokes, size_t length,
     return true;
   }
 
+  const size_t definitionLength = Str::Length(definition);
   const AddToDataBlockResult data =
-      AddToDataBlock(strokes, (uint32_t)length, definition);
+      AddToDataBlock(strokes, (uint32_t)length, definition, definitionLength);
   if (data.length == 0) {
     return false;
   }
@@ -302,7 +311,7 @@ bool StenoUserDictionary::Add(const StenoStroke *strokes, size_t length,
   if (entry) {
     RemoveFromReverseHashTable(entry);
   }
-  AddToReverseHashTable(definition, data.offset);
+  AddToReverseHashTable(definition, definitionLength, data.offset);
 
   maximumOutlineLength = activeDescriptorCopy.data.maximumOutlineLength;
   OnLookupDataChanged();
@@ -312,9 +321,8 @@ bool StenoUserDictionary::Add(const StenoStroke *strokes, size_t length,
 
 StenoUserDictionary::AddToDataBlockResult
 StenoUserDictionary::AddToDataBlock(const StenoStroke *strokes, uint32_t length,
-                                    const char *definition) {
-  const size_t definitionLength = Str::Length(definition);
-
+                                    const char *definition,
+                                    size_t definitionLength) {
   // Need to store null terminator + round up to nearest 4 bytes.
   const size_t definitionStorageLength = AlignUp(definitionLength + 1, 4);
 
@@ -371,7 +379,7 @@ bool StenoUserDictionary::AddToHashTable(const StenoStroke *strokes,
   size_t entryIndex = StenoStroke::Hash(strokes, length);
   size_t deletedIndex = INVALID_INDEX;
 
-  for (int probeCount = 0; probeCount < 64; ++probeCount) {
+  for (int probeCount = 0; probeCount < MAX_PROBE_COUNT; ++probeCount) {
     entryIndex &= activeDescriptorCopy.data.hashTableSize - 1;
 
     const uint32_t offset = activeDescriptorCopy.data.hashTable[entryIndex];
@@ -411,10 +419,11 @@ bool StenoUserDictionary::AddToHashTable(const StenoStroke *strokes,
 }
 
 bool StenoUserDictionary::AddToReverseHashTable(const char *definition,
+                                                size_t definitionLength,
                                                 size_t dataOffset) {
-  size_t entryIndex = Crc32::Hash(definition, Str::Length(definition));
+  size_t entryIndex = Crc32::Hash(definition, definitionLength);
 
-  for (int probeCount = 0; probeCount < 64; ++probeCount) {
+  for (int probeCount = 0; probeCount < MAX_PROBE_COUNT; ++probeCount) {
     entryIndex &= activeDescriptorCopy.data.hashTableSize - 1;
 
     const uint32_t offset =
@@ -449,7 +458,7 @@ const StenoUserDictionaryEntry *
 StenoUserDictionary::RemoveFromHashTable(const StenoStroke *strokes,
                                          size_t length) {
   size_t entryIndex = StenoStroke::Hash(strokes, length);
-  for (;;) {
+  for (int probeCount = 0; probeCount < MAX_PROBE_COUNT; ++probeCount) {
     entryIndex &= activeDescriptorCopy.data.hashTableSize - 1;
 
     const uint32_t offset = activeDescriptorCopy.data.hashTable[entryIndex];
@@ -474,6 +483,8 @@ StenoUserDictionary::RemoveFromHashTable(const StenoStroke *strokes,
 
     ++entryIndex;
   }
+
+  return nullptr;
 }
 
 bool StenoUserDictionary::RemoveFromReverseHashTable(
@@ -481,7 +492,7 @@ bool StenoUserDictionary::RemoveFromReverseHashTable(
   const char *text = entryToDelete->GetText();
   size_t entryIndex = Crc32::Hash(text, Str::Length(text));
 
-  for (;;) {
+  for (int probeCount = 0; probeCount < MAX_PROBE_COUNT; ++probeCount) {
     entryIndex &= activeDescriptorCopy.data.hashTableSize - 1;
 
     const uint32_t offset =
@@ -506,6 +517,8 @@ bool StenoUserDictionary::RemoveFromReverseHashTable(
 
     ++entryIndex;
   }
+
+  return false;
 }
 
 void StenoUserDictionary::WriteEntryIndex(size_t entryIndex, uint32_t offset) {
@@ -587,7 +600,7 @@ void StenoUserDictionary::Reset_Binding(void *context,
 
 void StenoUserDictionary::AddEntry_Binding(void *context,
                                            const char *commandLine) {
-  const char *strokeStart = strchr(commandLine, ' ');
+  const char *strokeStart = Str::FindFirst(commandLine, ' ');
   if (!strokeStart) {
     Console::Printf("ERR No strokes specified\n\n");
     return;
@@ -618,7 +631,7 @@ void StenoUserDictionary::AddEntry_Binding(void *context,
 
 void StenoUserDictionary::RemoveEntry_Binding(void *context,
                                               const char *commandLine) {
-  const char *strokeStart = strchr(commandLine, ' ');
+  const char *strokeStart = Str::FindFirst(commandLine, ' ');
   if (!strokeStart) {
     Console::Printf("ERR No strokes specified\n\n");
     return;

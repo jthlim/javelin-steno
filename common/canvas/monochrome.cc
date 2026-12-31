@@ -50,8 +50,8 @@ void Canvas::SetPixel(uint32_t x, uint32_t y) {
     orrne %0, %2
     strb  %0, %1
   )"
-               : "+l"(scratch)
-               : "m"(buffer8[bitIndex / 8]), "l"(bitMask), "r"(drawColor)
+               : "=&l"(scratch), "+m"(buffer8[bitIndex / 8])
+               : "l"(bitMask), "r"(drawColor)
                : "cc");
 #else
   uint8_t *p = &buffer8[bitIndex / 8];
@@ -119,7 +119,8 @@ void Canvas::DrawLine(int x0, int y0, int x1, int y1) {
           addle %2, %6
         )"
             : "+r"(error), "+r"(x0), "+r"(y0)
-            : "r"(dy), "r"(sx), "r"(dx), "r"(sy), "r"(e2));
+            : "r"(dy), "r"(sx), "r"(dx), "r"(sy), "r"(e2)
+            : "cc");
 #else
         if (e2 >= dy) {
           error += dy;
@@ -155,7 +156,8 @@ void Canvas::DrawLine(int x0, int y0, int x1, int y1) {
             addle %2, %6
           )"
             : "+r"(error), "+r"(x0), "+r"(y0)
-            : "r"(dy), "r"(sx), "r"(dx), "r"(sy), "r"(e2));
+            : "r"(dy), "r"(sx), "r"(dx), "r"(sy), "r"(e2)
+            : "cc");
 #else
         if (e2 >= dy) {
           error += dy;
@@ -188,7 +190,8 @@ void Canvas::DrawLine(int x0, int y0, int x1, int y1) {
         addle %2, %6
       )"
           : "+r"(error), "+r"(x0), "+r"(y0)
-          : "r"(dy), "r"(sx), "r"(dx), "r"(sy), "r"(e2));
+          : "r"(dy), "r"(sx), "r"(dx), "r"(sy), "r"(e2)
+          : "cc");
 #else
       if (e2 >= dy) {
         error += dy;
@@ -285,7 +288,8 @@ void Canvas::DrawRect(int left, int top, int right, int bottom) {
 void Canvas::DrawBitmapImage(int x, int y, int width, int height,
                              const uint8_t *data) {
   // It's all off the screen.
-  if (x >= JAVELIN_CANVAS_WIDTH || y >= JAVELIN_CANVAS_HEIGHT) {
+  if (x >= JAVELIN_CANVAS_WIDTH || y >= JAVELIN_CANVAS_HEIGHT || width <= 0 ||
+      height <= 0) {
     return;
   }
 
@@ -312,28 +316,19 @@ void Canvas::DrawBitmapImage(int x, int y, int width, int height,
     endX = JAVELIN_CANVAS_WIDTH;
   }
 
-  uint32_t mask = 0x1010101 << (x & 7);
-
-  if (y < 0 || y + height > JAVELIN_CANVAS_HEIGHT) {
+  if (y < 0 || y + int(bytesPerColumn * 8) > JAVELIN_CANVAS_HEIGHT) {
     // Fall back to slow method if y clipping is required.
-    int startH = 0;
-    if (y < 0) {
-      startH = -y & 7;
-      const int adjust = -y >> 3;
-      height -= 8 * adjust;
-      y = 0;
-    }
+    const int startH = y < 0 ? -y : 0;
+    const int endH =
+        y + height > JAVELIN_CANVAS_HEIGHT ? JAVELIN_CANVAS_HEIGHT - y : height;
+    const int startY = y + startH;
 
-    if (y + height > JAVELIN_CANVAS_HEIGHT) {
-      height = JAVELIN_CANVAS_HEIGHT - y;
-    }
-
-    uint8_t *const py = &buffer8[y * (JAVELIN_CANVAS_WIDTH / 8)];
+    uint8_t *const py = &buffer8[startY * (JAVELIN_CANVAS_WIDTH / 8)];
     for (; x < endX; ++x, data += bytesPerColumn) {
       const uint8_t mask = 1 << (x & 7);
       uint8_t *p = py + (x >> 3);
 
-      for (int h = startH; h < height; ++h, p += JAVELIN_CANVAS_WIDTH / 8) {
+      for (int h = startH; h < endH; ++h, p += JAVELIN_CANVAS_WIDTH / 8) {
         if (data[h >> 3] & (1 << (h & 7))) {
 #if JAVELIN_CPU_CORTEX_M4 || JAVELIN_CPU_CORTEX_M33
           int scratch;
@@ -345,8 +340,8 @@ void Canvas::DrawBitmapImage(int x, int y, int width, int height,
           orrne %0, %2
           strb  %0, %1
         )"
-                       : "+l"(scratch)
-                       : "m"(*p), "l"(mask), "r"(drawColor)
+                       : "=&l"(scratch), "+m"(*p)
+                       : "l"(mask), "r"(drawColor)
                        : "cc");
 #else
           if (drawColor) {
@@ -360,6 +355,8 @@ void Canvas::DrawBitmapImage(int x, int y, int width, int height,
     }
     return;
   }
+
+  uint32_t mask = 0x1010101 << (x & 7);
 
   uint8_t *const py = &buffer8[y * (JAVELIN_CANVAS_WIDTH / 8)];
   if (drawColor) {
@@ -385,9 +382,9 @@ void Canvas::DrawBitmapImage(int x, int y, int width, int height,
             strb  %1, [%2], %4
             bne   1b
           )"
-                     : "+l"(pixels), "+l"(scratch), "+r"(localP)
+                     : "+l"(pixels), "=&l"(scratch), "+r"(localP)
                      : "l"(mask), "i"(JAVELIN_CANVAS_WIDTH / 8)
-                     : "cc");
+                     : "cc", "memory");
 #else
         for (; pixels; localP += JAVELIN_CANVAS_WIDTH / 8, pixels >>= 1) {
           if (pixels & 1) {
@@ -422,9 +419,9 @@ void Canvas::DrawBitmapImage(int x, int y, int width, int height,
             strb  %1, [%2], %4
             bne   1b
           )"
-                     : "+l"(pixels), "+l"(scratch), "+r"(localP)
+                     : "+l"(pixels), "=&l"(scratch), "+r"(localP)
                      : "l"(mask), "i"(JAVELIN_CANVAS_WIDTH / 8)
-                     : "cc");
+                     : "cc", "memory");
 #else
         for (; pixels; localP += JAVELIN_CANVAS_WIDTH / 8, pixels >>= 1) {
           if (pixels & 1) {
@@ -585,7 +582,7 @@ void Canvas::DrawLuminanceRange(int x, int y, int width, int height,
     uint8_t *py = &buffer8[y * (JAVELIN_CANVAS_WIDTH / 8)];
 
     for (int xx = x; xx < endX; ++xx) {
-      const uint32_t v = *data++;
+      const int32_t v = *data++;
       if (min <= v && v < max) {
         const int mask = 1 << (xx & 7);
         uint8_t *px = py + (xx >> 3);
@@ -605,7 +602,7 @@ void Canvas::DrawLuminanceRange(int x, int y, int width, int height,
     uint8_t *px = p + (yyy >> 3);
     const int bit = 1 << (yyy & 7);
     for (int xx = 0; xx < width; ++xx, px += (JAVELIN_CANVAS_HEIGHT / 8)) {
-      const uint32_t v = *data++;
+      const int32_t v = *data++;
       if (min <= v && v < max) {
         if (drawColor) {
           *px |= bit;

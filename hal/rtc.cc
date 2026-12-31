@@ -1,11 +1,11 @@
 //---------------------------------------------------------------------------
 
 #include "rtc.h"
+#include "../ascii.h"
 #include "../button_script_manager.h"
 #include "../clock.h"
 #include "../console.h"
 #include "../str.h"
-#include "../unicode.h"
 
 //---------------------------------------------------------------------------
 
@@ -50,7 +50,7 @@ void RTC::PrintDateTime_Binding() {
 }
 
 void RTC::SetDateTime_Binding(void *context, const char *commandLine) {
-  const char *p = strchr(commandLine, ' ');
+  const char *p = Str::FindFirst(commandLine, ' ');
   int dayOfWeek = 0;
 
   if (!p) {
@@ -60,7 +60,7 @@ void RTC::SetDateTime_Binding(void *context, const char *commandLine) {
   for (int i = 0; i < 7; ++i) {
     if (Str::HasPrefix(p + 1, DateTime::SHORT_DAY_NAMES[i])) {
       dayOfWeek = i;
-      p = strchr(p + 1, ' ');
+      p = Str::FindFirst(p + 1, ' ');
       if (!p) {
         Console::Printf("ERR Missing parameters\n\n");
         return;
@@ -71,7 +71,7 @@ void RTC::SetDateTime_Binding(void *context, const char *commandLine) {
 
   int parsedValues[6];
   for (int i = 0; i < 6; ++i) {
-    while (!Unicode::IsAsciiDigit(*p)) {
+    while (!Ascii::IsDecimalDigit(*p)) {
       if (*p == '\0') {
         if (i == 1) {
           // Try to use it as a unix timestamp.
@@ -94,7 +94,7 @@ void RTC::SetDateTime_Binding(void *context, const char *commandLine) {
   if (*p == '-' || *p == '+') {
     const int sign = *p == '-' ? -1 : 1;
     int timeZone;
-    p = Str::ParseInteger(&timeZone, p + 1, true);
+    p = Str::ParseInteger(&timeZone, p + 1, false);
     if (!p) {
       Console::Printf("ERR Unable to parse timezone\n\n");
       return;

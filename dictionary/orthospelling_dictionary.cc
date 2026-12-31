@@ -1,6 +1,7 @@
 //---------------------------------------------------------------------------
 
 #include "orthospelling_dictionary.h"
+#include "../ascii.h"
 #include "../unicode.h"
 #include "../utf8_pointer.h"
 #include "../writer.h"
@@ -112,8 +113,8 @@ void StenoOrthospellingDictionary::TidyResult(char *p) {
     uint32_t c = *s;
     if (c == '{') {
       const char *sRaw = s.GetRawPointer();
-      if (sRaw != p && memcmp(sRaw, "{^}{-|}", 7) == 0 &&
-          !Unicode::IsWhitespace(sRaw[7])) {
+      if (sRaw != p && Str::HasPrefix(sRaw, "{^}{-|}") && sRaw[7] != '\0' &&
+          !Ascii::IsWhitespace(sRaw[7])) {
         s = sRaw + 7;
         capitalizeNext = true;
         continue;

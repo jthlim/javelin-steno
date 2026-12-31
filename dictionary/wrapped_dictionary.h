@@ -36,6 +36,7 @@ public:
                       size_t length);
 
   virtual void SetParentRecursively(StenoDictionary *parent) final;
+  virtual void OnLookupDataChanged();
 
   virtual const char *GetName() const = 0;
 

@@ -54,6 +54,11 @@ void StenoWrappedDictionary::SetParentRecursively(StenoDictionary *parent) {
   dictionary->SetParentRecursively(this);
 }
 
+void StenoWrappedDictionary::OnLookupDataChanged() {
+  maximumOutlineLength = dictionary->GetMaximumOutlineLength();
+  super::OnLookupDataChanged();
+}
+
 void StenoWrappedDictionary::PrintInfo(int depth) const {
   return dictionary->PrintInfo(depth);
 }

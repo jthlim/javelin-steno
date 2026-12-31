@@ -80,8 +80,7 @@ const StenoDictionary *StenoDictionaryList::GetDictionaryForOutline(
     if (result) {
 #if ENABLE_DICTIONARY_LOOKUP_CACHE
       cacheDictionaryContainer->AddResult(
-          lookup, StenoDictionaryLookupResult::CreateInvalid(),
-          entry.dictionary);
+          lookup, StenoDictionaryLookupResult::CreateInvalid(), result);
 #endif
       return result;
     }
@@ -121,6 +120,10 @@ void StenoDictionaryList::PrintEntriesWithPartialOutline(
 void StenoDictionaryList::PrintEntriesWithPrefix(
     PrintPrefixContext &context) const {
   for (const StenoDictionaryListEntry &entry : dictionaries) {
+    if (!entry.IsEnabled()) {
+      continue;
+    }
+
     entry->PrintEntriesWithPrefix(context);
     if (context.IsDone()) {
       return;

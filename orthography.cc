@@ -2,13 +2,13 @@
 
 #include "orthography.h"
 
+#include "ascii.h"
 #include "clamp.h"
 #include "console.h"
 #include "crc32.h"
 #include "hal/external_flash.h"
 #include "mem.h"
 #include "str.h"
-#include "unicode.h"
 #include "word_list.h"
 
 //---------------------------------------------------------------------------
@@ -62,10 +62,7 @@ void StenoCompiledOrthography::UnlockCache() {}
 
 #endif
 
-void StenoCompiledOrthography::CacheEntry::Reset() {
-  crc = 0;
-  suffixOffset = 0;
-}
+void StenoCompiledOrthography::CacheEntry::Reset() { Mem::Clear(*this); }
 
 inline char *StenoCompiledOrthography::CacheEntry::DupResult() const {
   char *r = (char *)malloc(resultLength + 1);
@@ -103,8 +100,8 @@ void StenoCompiledOrthography::CacheEntry::Set(uint32_t crc, const char *word,
     ++commonSuffixLength;
   }
 
-  const size_t entryLength =
-      wordLength + suffixLength + resultLength - commonWordLength;
+  const size_t entryLength = wordLength + suffixLength + resultLength -
+                             commonWordLength - commonSuffixLength;
   if (entryLength > MAXIMUM_DATA_LENGTH) {
     return;
   }
@@ -370,7 +367,7 @@ char *StenoCompiledOrthography::AddSuffixToPhrase(const char *phrase,
     if (c == '\0') {
       break;
     }
-    if (Unicode::IsWhitespace(c)) {
+    if (Ascii::IsWhitespace(c)) {
       lastWord = (const char *)p;
     }
   }

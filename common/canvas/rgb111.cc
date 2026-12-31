@@ -8,6 +8,7 @@
 
 //---------------------------------------------------------------------------
 
+#include "javelin/cast.h"
 #include "javelin/font/monochrome/font.h"
 #include "javelin/str.h"
 #include "javelin/utf8_pointer.h"
@@ -97,7 +98,8 @@ void Canvas::DrawLine(int x0, int y0, int x1, int y1) {
         addle %2, %6
       )"
           : "+r"(error), "+r"(x0), "+r"(y0)
-          : "r"(dy), "r"(sx), "r"(dx), "r"(sy), "r"(e2));
+          : "r"(dy), "r"(sx), "r"(dx), "r"(sy), "r"(e2)
+          : "cc");
 #else
       if (e2 >= dy) {
         error += dy;
@@ -129,7 +131,8 @@ void Canvas::DrawLine(int x0, int y0, int x1, int y1) {
         addle %2, %6
       )"
           : "+r"(error), "+r"(x0), "+r"(y0)
-          : "r"(dy), "r"(sx), "r"(dx), "r"(sy), "r"(e2));
+          : "r"(dy), "r"(sx), "r"(dx), "r"(sy), "r"(e2)
+          : "cc");
 #else
       if (e2 >= dy) {
         error += dy;
@@ -170,9 +173,9 @@ void Canvas::DrawRect(int left, int top, int right, int bottom) {
     for (int y = top; y < bottom; ++y) {
       uint8_t *buffer = &buffer8[y * JAVELIN_CANVAS_WIDTH];
       for (int x = left; x + 4 < right; x += 4) {
-        *(uint32_t *)&buffer[x] = drawColor;
+        Cast<uint32_t>::Write(&buffer[x], drawColor);
       }
-      *(uint32_t *)&buffer[right - 4] = drawColor;
+      Cast<uint32_t>::Write(&buffer[right - 4], drawColor);
     }
   } else {
     for (int y = top; y < bottom; ++y) {
@@ -190,7 +193,8 @@ void Canvas::DrawRect(int left, int top, int right, int bottom) {
 void Canvas::DrawBitmapImage(int x, int y, int width, int height,
                              const uint8_t *data) {
   // It's all off the screen.
-  if (x >= JAVELIN_CANVAS_WIDTH || y >= JAVELIN_CANVAS_HEIGHT) {
+  if (x >= JAVELIN_CANVAS_WIDTH || y >= JAVELIN_CANVAS_HEIGHT || width <= 0 ||
+      height <= 0) {
     return;
   }
 
@@ -215,6 +219,24 @@ void Canvas::DrawBitmapImage(int x, int y, int width, int height,
   int endX = x + width;
   if (endX > JAVELIN_CANVAS_WIDTH) {
     endX = JAVELIN_CANVAS_WIDTH;
+  }
+
+  if (y < 0 || y + int(bytesPerColumn * 8) > JAVELIN_CANVAS_HEIGHT) {
+    const int startH = y < 0 ? -y : 0;
+    const int endH =
+        y + height > JAVELIN_CANVAS_HEIGHT ? JAVELIN_CANVAS_HEIGHT - y : height;
+    const int startY = y + startH;
+
+    uint8_t *const py = &buffer8[startY * JAVELIN_CANVAS_WIDTH];
+    for (; x < endX; ++x, data += bytesPerColumn) {
+      uint8_t *p = py + x;
+      for (int h = startH; h < endH; ++h, p += JAVELIN_CANVAS_WIDTH) {
+        if (data[h >> 3] & (1 << (h & 7))) {
+          *p = drawColor;
+        }
+      }
+    }
+    return;
   }
 
   uint8_t *const py = &buffer8[y * JAVELIN_CANVAS_WIDTH];

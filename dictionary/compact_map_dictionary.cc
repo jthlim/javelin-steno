@@ -12,7 +12,7 @@
 //---------------------------------------------------------------------------
 
 inline bool StenoCompactHashMapEntryBlock::IsBitSet(size_t bitIndex) const {
-  return (masks[bitIndex / 32] & (1 << (bitIndex & 31))) != 0;
+  return (masks[bitIndex / 32] & (1u << (bitIndex & 31))) != 0;
 }
 
 size_t StenoCompactHashMapEntryBlock::PopCount() const {
@@ -327,6 +327,10 @@ void StenoCompactMapDictionary::PrintEntriesWithPrefix(
 bool StenoCompactMapDictionary::Remove(const char *name,
                                        const StenoStroke *strokes,
                                        size_t length) {
+  if (length == 0 || length > maximumOutlineLength) {
+    return false;
+  }
+
   const StenoCompactMapDictionaryStrokesDefinition &strokesDefinition =
       this->strokes[length];
 
