@@ -89,10 +89,9 @@ void Console::ChannelHistory::AddHistoryEntry(int channelId) {
 Console Console::instance;
 
 Console::Console() {
-  freeBuffers.Add(&channels[0]);
-  freeBuffers.Add(&channels[1]);
-  freeBuffers.Add(&channels[2]);
-  freeBuffers.Add(&channels[3]);
+  for (size_t i = 0; i < CHANNEL_COUNT; ++i) {
+    freeBuffers.Add(&channels[i]);
+  }
 }
 
 static constexpr ConsoleCommand HELP_COMMAND = {

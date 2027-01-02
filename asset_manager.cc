@@ -10,8 +10,11 @@
 //---------------------------------------------------------------------------
 
 #include "asset_manager.h"
-#include "base64.h"
 #include "console.h"
+
+#if JAVELIN_ASSET_MANAGER
+
+#include "base64.h"
 #include "crc32.h"
 #include "flash.h"
 #include "mem.h"
@@ -459,5 +462,11 @@ TEST_BEGIN("AssetManager: Test addition of asset") {
   AssetManagerTest::TestAddition();
 }
 TEST_END
+
+#else // JAVELIN_ASSET_MANAGER
+
+void AssetManager::PrintFreeSize_Binding() { Console::Printf("0x0\n"); }
+
+#endif // JAVELIN_ASSET_MANAGER
 
 //---------------------------------------------------------------------------

@@ -35,9 +35,7 @@ bool Base64::IsValid(const char *p) {
   return true;
 }
 
-size_t Base64::Decode(uint8_t *destination, const uint8_t *source) {
-  uint8_t *const startDestination = destination;
-
+size_t Base64::DecodeBlock(uint8_t destination[3], const uint8_t *&source) {
   int value = 0;
   int byteCount = 0;
   int dummyByteCount = 0;
@@ -57,24 +55,34 @@ size_t Base64::Decode(uint8_t *destination, const uint8_t *source) {
 
     if (++byteCount == 4) {
       if (dummyByteCount == 4) {
-        goto exit;
+        return 0;
       }
-      *destination++ = value >> 16;
+      destination[0] = value >> 16;
       if (dummyByteCount > 1) [[unlikely]] {
-        goto exit;
+        return 1;
       }
-      *destination++ = value >> 8;
+      destination[1] = value >> 8;
       if (dummyByteCount == 1) [[unlikely]] {
-        goto exit;
+        return 2;
       }
-      *destination++ = value;
-      byteCount = 0;
-      value = 0;
+      destination[2] = value;
+      return 3;
     }
   }
 
-exit:
-  return destination - startDestination;
+  return 0;
+}
+
+size_t Base64::Decode(uint8_t *destination, const uint8_t *source) {
+  uint8_t *const startDestination = destination;
+
+  for (;;) {
+    const size_t n = DecodeBlock(destination, source);
+    destination += n;
+    if (n != 3) {
+      return destination - startDestination;
+    }
+  }
 }
 
 //---------------------------------------------------------------------------

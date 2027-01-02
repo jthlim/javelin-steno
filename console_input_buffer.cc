@@ -95,15 +95,20 @@ void ConsoleInputBuffer::Data::UpdateBuffer(TxBuffer &buffer) {
 
 void ConsoleInputBuffer::Data::OnTransmitConnectionReset() {
   if (isConnected && passthroughConsoleToMaster) {
-    Console::SendReinitialize();
+    if (Split::IsSlave()) {
+      Console::SendReinitialize();
+    }
   }
   isConnected = false;
 }
+
 void ConsoleInputBuffer::Data::OnTransmitConnected() {
   bool wasConnected = isConnected;
   isConnected = true;
   if (!wasConnected) {
-    Console::SendReinitialize();
+    if (Split::IsSlave()) {
+      Console::SendReinitialize();
+    }
   }
 }
 

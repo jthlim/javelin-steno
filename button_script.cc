@@ -1310,6 +1310,7 @@ public:
     const intptr_t textOffset = script.Pop();
     const FontId fontId = (FontId)script.Pop();
 
+#if JAVELIN_DISPLAY_DRIVER
     const Font *font = Font::GetFont(fontId);
     if (font == nullptr) {
       script.Push(0);
@@ -1318,6 +1319,11 @@ public:
 
     const char *text = byteCode->GetScriptData<char>(textOffset);
     script.Push(font->GetStringWidth(text));
+#else
+    (void)textOffset;
+    (void)fontId;
+    script.Push(0);
+#endif
   }
 
   static void EnableScriptRgb(ButtonScript &script,

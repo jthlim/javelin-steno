@@ -7,6 +7,12 @@
 
 //---------------------------------------------------------------------------
 
+#if !defined(JAVELIN_ASSET_MANAGER)
+#define JAVELIN_ASSET_MANAGER 1
+#endif
+
+//---------------------------------------------------------------------------
+
 class Console;
 
 //---------------------------------------------------------------------------
@@ -16,9 +22,15 @@ struct AssetEntry {
   uint32_t idHash;
   char id[1];
 
+#if JAVELIN_ASSET_MANAGER
   const void *GetData() const;
+#else
+  const void *GetData() const { return nullptr; }
+#endif
 };
 static_assert(sizeof(AssetEntry) == 12);
+
+#if JAVELIN_ASSET_MANAGER
 
 struct AssetDirectory : public JavelinMallocAllocate {
   static const size_t HASH_TABLE_SIZE = 1024;
@@ -81,5 +93,24 @@ private:
 
   friend class AssetManagerTest;
 };
+
+#else // JAVELIN_ASSET_MANAGER
+
+class AssetManager {
+public:
+  static void Initialize(intptr_t directoryAddress, intptr_t directorySize,
+                         uint32_t timestamp) {}
+
+  static const AssetEntry *GetAsset(const char *id) { return nullptr; }
+  static const void *GetAssetData(const char *id) { return nullptr; }
+
+  static void AddConsoleCommands(Console &console) {}
+
+  size_t GetFreeSize() const { return 0; }
+
+  static void PrintFreeSize_Binding();
+};
+
+#endif // JAVELIN_ASSET_MANAGER
 
 //---------------------------------------------------------------------------

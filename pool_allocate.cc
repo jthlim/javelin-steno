@@ -8,12 +8,6 @@
 
 //---------------------------------------------------------------------------
 
-constexpr size_t POOL_ALIGNMENT = alignof(max_align_t);
-constexpr size_t HEADER_SIZE =
-    (sizeof(void *) + POOL_ALIGNMENT - 1) & -POOL_ALIGNMENT;
-
-//---------------------------------------------------------------------------
-
 void PoolAllocateData::Reset(size_t blockSize) {
   if (!data) {
     return;
@@ -28,10 +22,13 @@ void PoolAllocateData::Reset(size_t blockSize) {
   sizeRemaining = 0;
 }
 
-void *PoolAllocateData::Allocate(size_t blockSize, size_t size) {
-  size = AlignUp(size, POOL_ALIGNMENT);
-  assert(size <= blockSize - HEADER_SIZE);
-  if (size > blockSize - HEADER_SIZE) {
+void *PoolAllocateData::Allocate(size_t blockSize, size_t size,
+                                 size_t alignment) {
+  assert(alignment > 0 && (alignment & (alignment - 1)) == 0);
+  const size_t headerSize = AlignUp(sizeof(void *), alignment);
+  size = AlignUp(size, alignment);
+  assert(headerSize < blockSize && size <= blockSize - headerSize);
+  if (headerSize >= blockSize || size > blockSize - headerSize) {
     return nullptr;
   }
 
@@ -41,8 +38,8 @@ void *PoolAllocateData::Allocate(size_t blockSize, size_t size) {
       return nullptr;
     }
     *(void **)newBlock = data ? RecoverBlock(blockSize) : nullptr;
-    data = (uint8_t *)newBlock + HEADER_SIZE;
-    sizeRemaining = blockSize - HEADER_SIZE;
+    data = (uint8_t *)newBlock + headerSize;
+    sizeRemaining = blockSize - headerSize;
   }
 
   sizeRemaining -= size;

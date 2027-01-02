@@ -75,9 +75,7 @@ private:
                                               uint16_t connectionHandle);
 
 #if JAVELIN_SPLIT
-    // Start off connected so that any messages coming in immediately after
-    // boot up are queued to send to the master.
-    bool isConnected = true;
+    bool isConnected = false;
     bool passthroughConsoleToMaster = true;
 
 #if JAVELIN_SPLIT_IS_MASTER

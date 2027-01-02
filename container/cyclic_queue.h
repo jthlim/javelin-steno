@@ -7,10 +7,12 @@
 
 //---------------------------------------------------------------------------
 
+// CyclicQueue only supports consumers in main thread.
+// Producers can be in main thread or ISRs.
 template <typename T, size_t N, bool VOLATILE_INDICES = false>
 class CyclicQueue {
 private:
-  static_assert((N > 0 && (N & (N - 1))) == 0, "N must be a power of 2");
+  static_assert(N > 0 && (N & (N - 1)) == 0, "N must be a power of 2");
 
   template <typename IT> struct Iterator {
     size_t i;

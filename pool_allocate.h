@@ -11,7 +11,7 @@ struct PoolAllocateData {
   uint8_t *data = nullptr;
 
   void Reset(size_t blockSize);
-  void *Allocate(size_t blockSize, size_t size);
+  void *Allocate(size_t blockSize, size_t size, size_t alignment);
   void *RecoverBlock(size_t blockSize) const {
     return data + sizeRemaining - blockSize;
   }
@@ -34,7 +34,8 @@ private:
 
 template <typename T, size_t BLOCK_SIZE>
 void *PoolAllocate<T, BLOCK_SIZE>::operator new(size_t size) noexcept {
-  return data.Allocate(BLOCK_SIZE, size);
+  static_assert(alignof(T) <= alignof(max_align_t));
+  return data.Allocate(BLOCK_SIZE, size, alignof(T));
 }
 
 template <typename T, size_t BLOCK_SIZE>

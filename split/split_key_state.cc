@@ -44,6 +44,9 @@ uint32_t SplitKeyState::GetTimestamp() const {
   if (diff < -0x2000) [[unlikely]] {
     return recoveredTimestamp + 0x4000;
   }
+  if (intptr_t(recoveredTimestamp - now) > 0) {
+    return now;
+  }
   return recoveredTimestamp;
 }
 

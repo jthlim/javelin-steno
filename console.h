@@ -137,7 +137,11 @@ public:
     instance.isEventEnabled[(size_t)event] = false;
   }
 
+#if defined(JAVELIN_CONSOLE_CHANNEL_BUFFER_SIZE)
+  static const size_t BUFFER_SIZE = JAVELIN_CONSOLE_CHANNEL_BUFFER_SIZE;
+#else
   static const size_t BUFFER_SIZE = 2048;
+#endif
   static Console instance;
 
 private:
@@ -178,7 +182,11 @@ private:
   bool isLocked = false;
   bool isEventEnabled[(size_t)ConsoleEvent::COUNT];
 
+#if defined(JAVELIN_CONSOLE_CHANNEL_COUNT)
+  static constexpr size_t CHANNEL_COUNT = JAVELIN_CONSOLE_CHANNEL_COUNT;
+#else
   static constexpr size_t CHANNEL_COUNT = 4;
+#endif
   StaticList<Channel *, CHANNEL_COUNT> freeBuffers;
   StaticList<Channel *, CHANNEL_COUNT> activeBuffers;
 
